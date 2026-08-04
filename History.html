@@ -211,11 +211,34 @@
           document.getElementById('employee-id-info').textContent = lastRow[3];
           
           // แสดงรูปโปรไฟล์ (ถ้ามี)
-          if (lastRow[5]) {
+          if (lastRow[5] && lastRow[5].toString().trim() !== '') {
             const profileImg = document.getElementById('profile-image');
-            profileImg.src = lastRow[5];
-            profileImg.style.display = 'block';
-            document.getElementById('profileImageUrl').value = lastRow[5];
+            const imageUrl = lastRow[5];
+            console.log('Loading image URL:', imageUrl);
+            
+            // ตั้ง error handler ก่อน
+            profileImg.onerror = function() {
+              console.error('Failed to load image:', imageUrl);
+              this.style.display = 'none';
+              Swal.fire({
+                icon: 'warning',
+                title: 'แจ้งเตือน',
+                text: 'ไม่สามารถโหลดรูปโปรไฟล์ได้',
+                confirmButtonText: 'ตกลง'
+              });
+            };
+            
+            profileImg.onload = function() {
+              console.log('Image loaded successfully');
+              this.style.display = 'block';
+            };
+            
+            profileImg.src = imageUrl;
+            profileImg.crossOrigin = 'anonymous';
+            document.getElementById('profileImageUrl').value = imageUrl;
+          } else {
+            document.getElementById('profile-image').style.display = 'none';
+            console.log('No profile image URL found');
           }
         }
 
@@ -363,61 +386,112 @@
     // ฟังก์ชัน Preview PDF
     function previewPDF() {
       const element = document.querySelector('.container');
-      const name = document.getElementById('name-info').textContent;
       const employeeId = document.getElementById('employee-id-info').textContent;
       
-      const opt = {
-        margin: 10,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
-      };
-      
-      html2pdf().set(opt).from(element).outputPdf().then(pdf => {
-        const blob = pdf;
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-      }).catch(error => {
-        console.error('Error previewing PDF:', error);
-        Swal.fire({
-          icon: 'error',
-          title: 'ข้อผิดพลาด',
-          text: 'เกิดข้อผิดพลาดในการ Preview PDF',
-          confirmButtonText: 'ตกลง'
-        });
+      // แสดง loading
+      Swal.fire({
+        title: 'กำลังสร้าง PDF...',
+        html: 'กรุณารอสักครู่',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: (modal) => {
+          Swal.showLoading()
+        }
       });
+      
+      setTimeout(() => {
+        try {
+          const opt = {
+            margin: 10,
+            filename: `preview_attendance_${employeeId}.pdf`,
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 2, logging: false, useCORS: true, backgroundColor: '#ffffff' },
+            jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+          };
+          
+          // สร้าง PDF และเปิดในแท็บใหม่
+          html2pdf().set(opt).from(element).toPdf().get('pdf').then(pdf => {
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            const pdfData = pdf.output('datauristring');
+            iframe.src = pdfData;
+            document.body.appendChild(iframe);
+            
+            // เปิดในแท็บใหม่
+            const newWindow = window.open();
+            newWindow.document.write('<iframe width="100%" height="100%" src="' + pdfData + '"></iframe>');
+            
+            Swal.close();
+            Swal.fire({
+              icon: 'success',
+              title: 'สำเร็จ',
+              text: 'เปิด PDF ในแท็บใหม่\nสามารถพิมพ์หรือบันทึกได้',
+              confirmButtonText: 'ตกลง'
+            });
+            
+            document.body.removeChild(iframe);
+          }).catch(error => {
+            throw error;
+          });
+        } catch (error) {
+          console.error('Error creating PDF:', error);
+          Swal.fire({
+            icon: 'error',
+            title: 'ข้อผิดพลาด',
+            text: 'เกิดข้อผิดพลาดในการสร้าง PDF\n\nวิธีแก้:\n1. ลดจำนวนแถว\n2. ล้าง Cache ของเบราว์เซอร์\n3. ลองเบราว์เซอร์อื่น',
+            confirmButtonText: 'ตกลง'
+          });
+        }
+      }, 500);
     }
 
     // ฟังก์ชัน Export PDF
     function exportToPDF() {
       const element = document.querySelector('.container');
-      const name = document.getElementById('name-info').textContent;
       const employeeId = document.getElementById('employee-id-info').textContent;
       
-      const opt = {
-        margin: 10,
-        filename: `attendance_${employeeId}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
-      };
-      
-      html2pdf().set(opt).from(element).save().then(() => {
-        Swal.fire({
-          icon: 'success',
-          title: 'สำเร็จ',
-          text: 'ไฟล์ PDF ถูกดาวน์โหลดแล้ว',
-          confirmButtonText: 'ตกลง'
-        });
-      }).catch(error => {
-        console.error('Error exporting PDF:', error);
-        Swal.fire({
-          icon: 'error',
-          title: 'ข้อผิดพลาด',
-          text: 'เกิดข้อผิดพลาดในการ Export PDF',
-          confirmButtonText: 'ตกลง'
-        });
+      // แสดง loading
+      Swal.fire({
+        title: 'กำลัง Export PDF...',
+        html: 'กรุณารอสักครู่',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: (modal) => {
+          Swal.showLoading()
+        }
       });
+      
+      setTimeout(() => {
+        try {
+          const opt = {
+            margin: 10,
+            filename: `attendance_${employeeId}.pdf`,
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 2, logging: false, useCORS: true, backgroundColor: '#ffffff' },
+            jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+          };
+          
+          html2pdf().set(opt).from(element).save().then(() => {
+            Swal.close();
+            Swal.fire({
+              icon: 'success',
+              title: 'สำเร็จ',
+              text: 'ไฟล์ PDF ถูกดาวน์โหลดแล้ว\nชื่อไฟล์: attendance_' + employeeId + '.pdf',
+              confirmButtonText: 'ตกลง'
+            });
+          }).catch(error => {
+            throw error;
+          });
+        } catch (error) {
+          console.error('Error exporting PDF:', error);
+          Swal.fire({
+            icon: 'error',
+            title: 'ข้อผิดพลาด',
+            text: 'เกิดข้อผิดพลาดในการ Export PDF\n' + error.message,
+            confirmButtonText: 'ตกลง'
+          });
+        }
+      }, 500);
     }
 
     // ฟังก์ชัน Export Excel
