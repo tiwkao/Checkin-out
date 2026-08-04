@@ -35,8 +35,13 @@
       height: 120px;
       border-radius: 10px;
       object-fit: cover;
-      border: 3px solid #e2e8f0;
+      border: 4px solid #ef4444;
       box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .late-status {
+      color: #ef4444 !important;
+      font-weight: bold;
     }
   </style>
 </head>
@@ -66,8 +71,26 @@
         </div>
       </div>
 
-      <!-- ปุ่ม Export -->
+      <!-- ปุ่มเลือกจำนวนแถว -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">จำนวนแถวที่แสดง:</label>
+        <div class="flex flex-wrap gap-2">
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="5">5</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="10">10</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="15">15</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="20">20</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="25">25</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="30">30</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="50">50</button>
+          <button class="items-per-page-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-2 rounded text-xs transition" data-items="100">100</button>
+        </div>
+      </div>
+
+      <!-- ปุ่ม Export และ Preview -->
       <div class="flex gap-2 mb-4">
+        <button id="preview-pdf-btn" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded text-sm transition">
+          👁️ Preview PDF
+        </button>
         <button id="export-pdf-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded text-sm transition">
           📄 Export PDF
         </button>
@@ -103,7 +126,7 @@
   <script src="Config.js"></script>
   <script>
     // จำนวนรายการที่จะแสดงต่อหน้า
-    const itemsPerPage = 10;
+    let itemsPerPage = 10;
     let currentPage = 1;
     let allFilteredData = [];
 
@@ -113,10 +136,37 @@
       attachEventListeners();
     };
 
-    // ฟังก์ชันเพื่อเชื่อมต่อปุ่ม export
+    // ฟังก์ชันเพื่อเชื่อมต่อปุ่ม export และปุ่มเลือกจำนวนแถว
     function attachEventListeners() {
       document.getElementById('export-pdf-btn').addEventListener('click', exportToPDF);
+      document.getElementById('preview-pdf-btn').addEventListener('click', previewPDF);
       document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+      
+      // เพิ่ม event listener ให้ปุ่มเลือกจำนวนแถว
+      const itemsPerPageButtons = document.querySelectorAll('.items-per-page-btn');
+      itemsPerPageButtons.forEach(btn => {
+        // ตั้งค่าปุ่ม "10" ให้เป็นค่าเริ่มต้นที่เลือก
+        if (btn.getAttribute('data-items') === '10') {
+          btn.classList.remove('bg-slate-200', 'text-slate-700');
+          btn.classList.add('bg-black', 'text-white');
+        }
+        
+        btn.addEventListener('click', function() {
+          itemsPerPage = parseInt(this.getAttribute('data-items'));
+          currentPage = 1;
+          
+          // อัปเดตสไตล์ปุ่ม
+          itemsPerPageButtons.forEach(b => {
+            b.classList.remove('bg-black', 'text-white');
+            b.classList.add('bg-slate-200', 'text-slate-700');
+          });
+          this.classList.remove('bg-slate-200', 'text-slate-700');
+          this.classList.add('bg-black', 'text-white');
+          
+          // โหลดข้อมูลใหม่
+          fetchData(document.getElementById('userId').value);
+        });
+      });
     }
 
     // ฟังก์ชันเริ่มต้น LIFF
@@ -223,10 +273,19 @@
           statusText = `${col4}(${col13} น.)`;
         }
 
-        // กำหนดสีสำหรับสถานะ "เข้างาน" (สีเขียว) และ "ออกงาน" (สีแดง)
+        // ตรวจจับว่ามีคำว่า "สาย" หรือไม่
+        const isLate = statusText.includes('สาย');
+
+        // กำหนดสีสำหรับสถานะ "เข้างาน" (สีเขียว) "ออกงาน" (สีแดง) หรือ "สาย" (สีแดง)
         let statusColor = 'gray';
         let dotColor = 'gray';
-        if (col4 === 'เข้างาน') {
+        let textClass = '';
+        
+        if (isLate) {
+          statusColor = 'red';
+          dotColor = 'red';
+          textClass = 'late-status';
+        } else if (col4 === 'เข้างาน') {
           statusColor = 'green';
           dotColor = 'green';
         } else if (col4 === 'ออกงาน') {
@@ -238,7 +297,7 @@
         let td = document.createElement('td');
         td.classList.add('py-2', 'px-4', 'whitespace-nowrap');
         td.innerHTML = `
-          <span class="flex items-center justify-center border border-${statusColor}-500 rounded-full px-2 py-1 text-${statusColor}-500">
+          <span class="flex items-center justify-center border border-${statusColor}-500 rounded-full px-2 py-1 text-${statusColor}-500 ${textClass}">
             <span class="h-2 w-2 bg-${dotColor}-500 rounded-lg mr-2"></span>
             ${statusText}
           </span>
@@ -299,6 +358,34 @@
         }
         paginationControls.appendChild(pageButton);
       }
+    }
+
+    // ฟังก์ชัน Preview PDF
+    function previewPDF() {
+      const element = document.querySelector('.container');
+      const name = document.getElementById('name-info').textContent;
+      const employeeId = document.getElementById('employee-id-info').textContent;
+      
+      const opt = {
+        margin: 10,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+      };
+      
+      html2pdf().set(opt).from(element).outputPdf().then(pdf => {
+        const blob = pdf;
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      }).catch(error => {
+        console.error('Error previewing PDF:', error);
+        Swal.fire({
+          icon: 'error',
+          title: 'ข้อผิดพลาด',
+          text: 'เกิดข้อผิดพลาดในการ Preview PDF',
+          confirmButtonText: 'ตกลง'
+        });
+      });
     }
 
     // ฟังก์ชัน Export PDF
