@@ -13,11 +13,30 @@
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
   <!-- นำเข้า Heroicons สำหรับไอคอน -->
   <script src="https://unpkg.com/heroicons@2.0.13/dist/heroicons.min.js"></script>
+  <!-- นำเข้า jsPDF และ html2canvas สำหรับ Export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- นำเข้า SheetJS สำหรับ Export Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
   <style>
     /* CSS สำหรับแสดงสถานะการโหลด */
     #loading {
       display: none;
       text-align: center;
+    }
+    
+    .profile-image-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    
+    .profile-image {
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     }
   </style>
 </head>
@@ -27,9 +46,16 @@
     <div class="p-2">
       <input type="hidden" id="userId" name="userId">
       <input type="hidden" id="displayName" name="displayName">
+      <input type="hidden" id="profileImageUrl" name="profileImageUrl">
+      <input type="hidden" id="allData" name="allData">
+
+      <!-- แสดงรูปโปรไฟล์ -->
+      <div class="profile-image-container">
+        <img id="profile-image" class="profile-image" src="" alt="รูปโปรไฟล์" style="display: none;">
+      </div>
 
       <!-- แสดงข้อมูลหลัก -->
-      <div id="main-info" class="bg-slate-100 rounded shadow-sm p-6 mb-6 text-sm flex flex-col space-y-2">
+      <div id="main-info" class="bg-slate-100 rounded shadow-sm p-6 mb-4 text-sm flex flex-col space-y-2">
         <div class="flex items-center">
           <strong>ชื่อ:</strong>
           <span id="name-info" class="font-medium ml-1"></span>
@@ -38,6 +64,16 @@
           <strong>รหัสนักศึกษา:</strong>
           <span id="employee-id-info" class="font-medium ml-1"></span>
         </div>
+      </div>
+
+      <!-- ปุ่ม Export -->
+      <div class="flex gap-2 mb-4">
+        <button id="export-pdf-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded text-sm transition">
+          📄 Export PDF
+        </button>
+        <button id="export-excel-btn" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded text-sm transition">
+          📊 Export Excel
+        </button>
       </div>
 
       <!-- ตารางแสดงข้อมูล -->
@@ -69,11 +105,19 @@
     // จำนวนรายการที่จะแสดงต่อหน้า
     const itemsPerPage = 10;
     let currentPage = 1;
+    let allFilteredData = [];
 
     // เริ่มต้นเมื่อโหลดหน้าเสร็จ
     window.onload = function () {
       initializeLiff();
+      attachEventListeners();
     };
+
+    // ฟังก์ชันเพื่อเชื่อมต่อปุ่ม export
+    function attachEventListeners() {
+      document.getElementById('export-pdf-btn').addEventListener('click', exportToPDF);
+      document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+    }
 
     // ฟังก์ชันเริ่มต้น LIFF
     async function initializeLiff() {
@@ -108,12 +152,21 @@
         const data = await response.json();
         console.log('Fetched data:', data);
         const filteredData = data.filter(row => row[11] === userId); // กรองข้อมูลตาม userId (คอลัมน์ที่ 11)
+        allFilteredData = filteredData;
 
-        // แสดงชื่อและรหัสพนักงานจากแถวสุดท้าย
+        // แสดงชื่อ รหัสพนักงาน และรูปโปรไฟล์จากแถวสุดท้าย
         if (filteredData.length > 0) {
           const lastRow = filteredData[filteredData.length - 1];
           document.getElementById('name-info').textContent = lastRow[2];
           document.getElementById('employee-id-info').textContent = lastRow[3];
+          
+          // แสดงรูปโปรไฟล์ (ถ้ามี)
+          if (lastRow[5]) {
+            const profileImg = document.getElementById('profile-image');
+            profileImg.src = lastRow[5];
+            profileImg.style.display = 'block';
+            document.getElementById('profileImageUrl').value = lastRow[5];
+          }
         }
 
         buildTable('data-table', filteredData);
@@ -246,6 +299,97 @@
         }
         paginationControls.appendChild(pageButton);
       }
+    }
+
+    // ฟังก์ชัน Export PDF
+    function exportToPDF() {
+      const element = document.querySelector('.container');
+      const name = document.getElementById('name-info').textContent;
+      const employeeId = document.getElementById('employee-id-info').textContent;
+      
+      const opt = {
+        margin: 10,
+        filename: `attendance_${employeeId}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+      };
+      
+      html2pdf().set(opt).from(element).save().then(() => {
+        Swal.fire({
+          icon: 'success',
+          title: 'สำเร็จ',
+          text: 'ไฟล์ PDF ถูกดาวน์โหลดแล้ว',
+          confirmButtonText: 'ตกลง'
+        });
+      }).catch(error => {
+        console.error('Error exporting PDF:', error);
+        Swal.fire({
+          icon: 'error',
+          title: 'ข้อผิดพลาด',
+          text: 'เกิดข้อผิดพลาดในการ Export PDF',
+          confirmButtonText: 'ตกลง'
+        });
+      });
+    }
+
+    // ฟังก์ชัน Export Excel
+    function exportToExcel() {
+      if (allFilteredData.length === 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'แจ้งเตือน',
+          text: 'ไม่มีข้อมูลในการ Export',
+          confirmButtonText: 'ตกลง'
+        });
+        return;
+      }
+
+      const name = document.getElementById('name-info').textContent;
+      const employeeId = document.getElementById('employee-id-info').textContent;
+      
+      // เตรียมข้อมูลสำหรับ Excel
+      const excelData = [
+        ['ประวัติการบันทึกเวลา'],
+        ['ชื่อ:', name],
+        ['รหัสนักศึกษา:', employeeId],
+        [],
+        ['สถานะ', 'หมายเหตุ', 'วันที่', 'เวลา']
+      ];
+
+      // เพิ่มข้อมูลการบันทึก (เรียงลำดับจากใหม่สุด)
+      const reversedData = allFilteredData.slice().reverse();
+      reversedData.forEach(row => {
+        const col4 = row[4];
+        const col5 = row[5];
+        const col6 = formatDate(row[6]);
+        const col7 = formatTime(row[7]);
+        
+        excelData.push([col4, col5, col6, col7]);
+      });
+
+      // สร้าง workbook
+      const worksheet = XLSX.utils.aoa_to_sheet(excelData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'ประวัติการบันทึก');
+      
+      // ตั้งค่าความกว้างของคอลัมน์
+      worksheet['!cols'] = [
+        { wch: 15 },
+        { wch: 25 },
+        { wch: 15 },
+        { wch: 10 }
+      ];
+      
+      // ดาวน์โหลดไฟล์
+      XLSX.writeFile(workbook, `attendance_${employeeId}.xlsx`);
+      
+      Swal.fire({
+        icon: 'success',
+        title: 'สำเร็จ',
+        text: 'ไฟล์ Excel ถูกดาวน์โหลดแล้ว',
+        confirmButtonText: 'ตกลง'
+      });
     }
   </script>
 </body>
