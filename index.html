@@ -63,7 +63,7 @@
         <div
           class="w-full flex items-center bg-slate-800 text-white border border-gray-300 px-4 py-3 rounded-lg justify-center font-semibold">
           <span class="w-3 h-3 rounded-full bg-green-500 mr-2 animate-pulse"></span>
-          เช็คอินเข้าเรียน
+          เช็คอินเข้าเรียน (สูงสุดวันละ 2 ครั้ง)
           <input type="radio" id="radio-three" name="switch-job" value="เข้างาน" class="hidden" checked />
         </div>
       </div>
@@ -190,7 +190,6 @@
       }
     }
 
-    // แปลงวันที่รูปแบบ dd-MM-yyyy HH:mm:ss เพื่อเรียงลำดับข้อมูลล่าสุดให้ถูกต้อง
     function parseThaiTimestamp(str) {
       if (!str) return 0;
       const parts = String(str).split(" ");
@@ -226,7 +225,6 @@
       columnCData.value = row[3] || "";
       columnDData.value = row[4] || "";
 
-      // ล็อกช่องไม่ให้นักศึกษาแก้ไขชื่อ/รหัสแทนเพื่อน
       if (row[2]) columnBData.readOnly = true;
       if (row[3]) columnCData.readOnly = true;
       if (row[4]) columnDData.readOnly = true;
@@ -246,7 +244,6 @@
       }
     }
 
-    // ระบบกล้องหน้าสด + ฝังลายน้ำวันเวลาและชื่อ
     document.addEventListener("DOMContentLoaded", function () {
       const video = document.getElementById("camera-preview");
       const startCameraBtn = document.getElementById("start-camera-btn");
@@ -259,7 +256,7 @@
           stream.getTracks().forEach((track) => track.stop());
         }
         navigator.mediaDevices
-          .getUserMedia({ video: { facingMode: "user" } }) // บังคับกล้องหน้าเท่านั้น
+          .getUserMedia({ video: { facingMode: "user" } })
           .then(function (videoStream) {
             stream = videoStream;
             video.srcObject = videoStream;
@@ -279,13 +276,11 @@
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        // กลับด้านภาพกล้องหน้าให้เหมือนกระจก (ตัวหนังสือลายน้ำจะไม่กลับด้าน)
         context.save();
         context.scale(-1, 1);
         context.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
         context.restore();
 
-        // วาดแถบดำโปร่งแสงด้านล่างรูป + ประทับลายน้ำเวลาและชื่อ
         const barHeight = Math.max(54, canvas.height * 0.13);
         context.fillStyle = "rgba(0, 0, 0, 0.65)";
         context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
@@ -304,7 +299,6 @@
         previewImage.style.display = "block";
         video.style.display = "none";
 
-        // ปิดกล้องหลังถ่ายเสร็จเพื่อประหยัดแบตเตอรี่
         if (stream) {
           stream.getTracks().forEach((track) => track.stop());
         }
@@ -380,7 +374,7 @@
               Swal.close();
               if (data.status === "duplicate") {
                 Swal.fire({
-                  title: "เช็คอินซ้ำ!",
+                  title: "ครบกำหนดเช็คอินวันนี้!",
                   text: data.message,
                   icon: "warning",
                   confirmButtonText: "รับทราบ",
@@ -391,12 +385,12 @@
                 throw new Error(data.message || "Unknown error");
               }
               Swal.fire({
-                title: "เช็คอินสำเร็จ!",
+                title: `เช็คอินครั้งที่ ${data.round} สำเร็จ!`,
                 text: `บันทึกเวลา ${data.time} น. (${data.workStatus})`,
                 icon: "success",
                 confirmButtonText: "ปิด",
               }).then(() => {
-                sendFlexMessage(data.fileUrl, data.mapsLink, data.time, data.workStatus, data.minutes, data.formattedDate);
+                sendFlexMessage(data.fileUrl, data.mapsLink, data.time, data.workStatus, data.minutes, data.formattedDate, data.round);
               });
             })
             .catch((error) => {
@@ -428,15 +422,16 @@
       };
     }
 
-    async function sendFlexMessage(imageUrl, mapsLink, serverTime, workStatus, minutes, serverDate) {
+    async function sendFlexMessage(imageUrl, mapsLink, serverTime, workStatus, minutes, serverDate, round) {
       const isLate = workStatus === "สาย";
       const badgeColor = isLate ? "#EF2F14" : "#0D9608";
       const badgeBg = isLate ? "#FDEDEC" : "#E7F8E9";
       const statusLabel = isLate ? `สาย (${minutes} นาที)` : "ตรงเวลา";
+      const roundTitle = `เช็คอินครั้งที่ ${round || 1}`;
 
       const flexMessage = {
         type: "flex",
-        altText: `เช็คอินเข้าเรียน - ${statusLabel}`,
+        altText: `${roundTitle} - ${statusLabel}`,
         contents: {
           type: "bubble",
           size: "mega",
@@ -459,7 +454,7 @@
                 contents: [
                   {
                     type: "text",
-                    text: "เช็คอินเข้าเรียน",
+                    text: roundTitle,
                     weight: "bold",
                     size: "lg",
                     color: "#1E293B",
@@ -558,7 +553,6 @@
       liff.closeWindow();
     }
 
-    // แก้บั๊กเวลาค้าง: อัปเดตเวลาทุกวินาทีทั้งหน้าจอและ hidden input
     function updateDateTime() {
       const dateElement = document.getElementById("date");
       const timeElement = document.getElementById("time");
