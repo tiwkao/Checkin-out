@@ -45,7 +45,7 @@
             <h1 class="text-base font-semibold tracking-wide text-white">ระบบบันทึกเวลาปฏิบัติงานนักศึกษาแพทย์</h1>
           </div>
         </div>
-        <span class="text-[11px] bg-teal-500/20 border border-teal-300/30 text-teal-100 px-2.5 py-1 rounded-full font-heading">
+        <span id="quotaBadge" class="text-[11px] bg-teal-500/20 border border-teal-300/30 text-teal-100 px-2.5 py-1 rounded-full font-heading">
           2 รอบ/วัน
         </span>
       </div>
@@ -62,7 +62,7 @@
 
   <!-- Main Container -->
   <main class="max-w-md mx-auto px-4 -mt-7 relative z-20">
-    <!-- Countdown Warning Banner (แสดงทันทีหลังกดถ่ายรูป) -->
+    <!-- Countdown Warning Banner (แสดงทันทีหลังกดถ่ายรูป สำหรับผู้ใช้ทั่วไป) -->
     <div id="countdownBanner" class="hidden bg-rose-700 border border-rose-500 text-white text-center py-2.5 px-4 rounded-xl mb-3 shadow-lg flex items-center justify-center space-x-2">
       <svg class="w-4 h-4 animate-spin text-amber-300" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -168,7 +168,7 @@
           <span class="w-1.5 h-4 bg-teal-600 rounded-full mr-2"></span>
           บันทึกภาพถ่ายยืนยันตัวตน
         </h2>
-        <span class="text-[11px] text-rose-600 font-heading font-medium">จำกัดเวลา 60 วินาที</span>
+        <span id="step2TimerLabel" class="text-[11px] text-rose-600 font-heading font-medium">จำกัดเวลา 60 วินาที</span>
       </div>
 
       <p class="text-xs text-slate-500 mb-3 bg-slate-50 py-2 px-3 rounded-lg border border-slate-200/70">
@@ -274,11 +274,17 @@
 
   <script src="Config.js"></script>
   <script>
+    // 👑 รายชื่อ LINE userID ของแอดมิน (เช็คอินได้ไม่จำกัดครั้ง)
+    const ADMIN_USER_IDS = [
+      "U3970c8f9897d3bc8d92458f4cb54db6d"
+    ];
+    let isAdminAccount = false;
+
     const Latitude = 16.808153818478925;  // กำหนดพื้นที่
     const Longitude = 100.26419117954985; // กำหนดพื้นที่
     const Range = 6000000;                // ระยะเป็นเมตร (ปรับลดภายหลังทดสอบเสร็จ)
 
-    // ⏱️ ตั้งเวลาสูงสุดหลังถ่ายรูป (วินาที) หากไม่ปักหมุดและกดส่งภายในเวลานี้ จะรีเฟรชหน้าจอทันที
+    // ⏱️ ตั้งเวลาสูงสุดหลังถ่ายรูป (วินาที) สำหรับผู้ใช้ทั่วไป
     const PHOTO_EXPIRE_SECONDS = 60;
     let photoDeadline = null;
     let expireInterval = null;
@@ -298,9 +304,23 @@
     const userId = document.querySelector("#userId");
     const preview = document.getElementById("preview");
 
-    // ฟังก์ชันรีเฟรชหน้าจอเมื่อหมดเวลาหรือมีการพับจอค้างไว้
+    function activateAdminModeUI() {
+      isAdminAccount = true;
+      const badge = document.getElementById("quotaBadge");
+      if (badge) {
+        badge.textContent = "Admin • ไม่จำกัดครั้ง";
+        badge.className = "text-[11px] bg-amber-400/20 border border-amber-300/60 text-amber-200 px-2.5 py-1 rounded-full font-heading font-semibold";
+      }
+      const timerLabel = document.getElementById("step2TimerLabel");
+      if (timerLabel) {
+        timerLabel.textContent = "โหมดทดสอบ (ไม่จำกัดเวลา)";
+        timerLabel.className = "text-[11px] text-teal-600 font-heading font-medium";
+      }
+    }
+
+    // ฟังก์ชันรีเฟรชหน้าจอเมื่อหมดเวลาหรือมีการพับจอค้างไว้ (ข้ามสำหรับแอดมิน)
     function forceResetPage(reasonText) {
-      if (isSubmitting) return;
+      if (isSubmitting || isAdminAccount) return;
       clearInterval(expireInterval);
       Swal.fire({
         icon: "warning",
@@ -314,8 +334,9 @@
       });
     }
 
-    // เริ่มนับถอยหลังทันทีหลังกดถ่ายรูป
+    // เริ่มนับถอยหลังทันทีหลังกดถ่ายรูป (ข้ามสำหรับแอดมิน)
     function startPhotoExpirationTimer() {
+      if (isAdminAccount) return;
       clearInterval(expireInterval);
       photoDeadline = Date.now() + PHOTO_EXPIRE_SECONDS * 1000;
 
@@ -341,7 +362,7 @@
 
     // ตรวจจับการพับหน้าจอ / สลับแอป / ล็อกหน้าจอ หลังถ่ายรูปไปแล้ว
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && photoDeadline !== null && !isSubmitting) {
+      if (document.visibilityState === "visible" && photoDeadline !== null && !isSubmitting && !isAdminAccount) {
         if (Date.now() > photoDeadline) {
           forceResetPage("ตรวจพบการพักหน้าจอเกินเวลาที่กำหนด กรุณาถ่ายภาพใหม่");
         }
@@ -370,6 +391,9 @@
       try {
         const profile = await liff.getProfile();
         userId.value = profile.userId;
+        if (ADMIN_USER_IDS.includes(profile.userId)) {
+          activateAdminModeUI();
+        }
         await fetchData(profile.userId);
       } catch (error) {
         console.error("Error getting profile data:", error);
@@ -414,6 +438,11 @@
       if (row[2]) columnBData.readOnly = true;
       if (row[3]) columnCData.readOnly = true;
       if (row[4]) columnDData.readOnly = true;
+
+      // หากในคอลัมน์ชั้นปี (row[4]) มีคำว่า Admin ให้เปิดโหมดไม่จำกัดครั้งให้อัตโนมัติ
+      if (String(row[4] || "").toLowerCase().includes("admin")) {
+        activateAdminModeUI();
+      }
     }
 
     function showLoading(isLoading) {
@@ -498,7 +527,7 @@
           stream.getTracks().forEach((track) => track.stop());
         }
 
-        // เริ่มนับถอยหลังทันทีที่ถ่ายรูปเสร็จ
+        // เริ่มนับถอยหลังทันทีที่ถ่ายรูปเสร็จ (เฉพาะผู้ใช้ทั่วไป)
         startPhotoExpirationTimer();
       }
 
@@ -533,7 +562,7 @@
         return;
       }
 
-      if (photoDeadline && Date.now() > photoDeadline) {
+      if (!isAdminAccount && photoDeadline && Date.now() > photoDeadline) {
         forceResetPage("หมดเวลาทำรายการ กรุณาถ่ายภาพใหม่");
         return;
       }
