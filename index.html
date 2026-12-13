@@ -9,7 +9,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
-  <!-- Google Fonts: Prompt & Sarabun สำหรับงานวิชาการและการแพทย์ -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,7 +33,6 @@
     <div class="max-w-md mx-auto relative z-10">
       <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
         <div class="flex items-center space-x-2.5">
-          <!-- Medical Cross & Shield Icon -->
           <div class="w-9 h-9 rounded-lg bg-white/10 border border-amber-400/50 flex items-center justify-center backdrop-blur-sm">
             <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -62,7 +60,7 @@
 
   <!-- Main Container -->
   <main class="max-w-md mx-auto px-4 -mt-7 relative z-20">
-    <!-- Countdown Warning Banner (แสดงทันทีหลังกดถ่ายรูป สำหรับผู้ใช้ทั่วไป) -->
+    <!-- Countdown Warning Banner -->
     <div id="countdownBanner" class="hidden bg-rose-700 border border-rose-500 text-white text-center py-2.5 px-4 rounded-xl mb-3 shadow-lg flex items-center justify-center space-x-2">
       <svg class="w-4 h-4 animate-spin text-amber-300" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -161,7 +159,7 @@
       </button>
     </section>
 
-    <!-- STEP 2: ถ่ายรูปยืนยันตัวตน (บังคับกล้องหน้า + กรอบเล็งใบหน้า) -->
+    <!-- STEP 2: ถ่ายรูปยืนยันตัวตน -->
     <section id="step2" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 text-center">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 text-left">
         <h2 class="text-sm font-semibold text-[#0F294A] flex items-center">
@@ -172,7 +170,7 @@
       </div>
 
       <p class="text-xs text-slate-500 mb-3 bg-slate-50 py-2 px-3 rounded-lg border border-slate-200/70">
-        กรุณาถอดหน้ากากอนามัยและให้เห็นใบหน้าชัดเจน ระบบจะประทับวันเวลาลงบนภาพอัตโนมัติ
+        กรุณาถอดหน้ากากอนามัยและให้เห็นใบหน้าชัดเจน ระบบจะประทับลายน้ำชื่อ-สกุลและวันเวลาลงบนภาพอัตโนมัติ
       </p>
 
       <!-- กรอบแสดงกล้อง / ภาพถ่าย -->
@@ -180,7 +178,6 @@
         <video id="camera-preview" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
         <img id="preview" alt="ภาพถ่ายยืนยันตัวตน" class="w-full h-full object-cover hidden" />
 
-        <!-- เส้นไกด์กรอบใบหน้า -->
         <div id="faceGuide" class="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div class="w-44 h-56 border-2 border-dashed border-teal-300/70 rounded-[50%]"></div>
         </div>
@@ -237,7 +234,6 @@
         <span>กดเพื่อตรวจสอบพิกัดปัจจุบัน</span>
       </button>
 
-      <!-- กล่องแสดงพิกัดและที่อยู่ -->
       <div id="locationInfo" name="locationInfo" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 my-3.5 text-left">
         <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 border-b border-slate-200/80 pb-2 mb-2 font-mono">
           <p id="latitude">Lat: -</p>
@@ -266,7 +262,6 @@
       </div>
     </section>
 
-    <!-- Footer Note -->
     <footer class="text-center mt-5 text-[11px] text-slate-400 font-heading">
       ระบบบันทึกเวลาปฏิบัติงานทางคลินิก • กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนยืนยัน
     </footer>
@@ -280,11 +275,10 @@
     ];
     let isAdminAccount = false;
 
-    const Latitude = 16.808153818478925;  // กำหนดพื้นที่
-    const Longitude = 100.26419117954985; // กำหนดพื้นที่
-    const Range = 6000000;                // ระยะเป็นเมตร (ปรับลดภายหลังทดสอบเสร็จ)
+    const Latitude = 16.808153818478925;
+    const Longitude = 100.26419117954985;
+    const Range = 6000000;
 
-    // ⏱️ ตั้งเวลาสูงสุดหลังถ่ายรูป (วินาที) สำหรับผู้ใช้ทั่วไป
     const PHOTO_EXPIRE_SECONDS = 60;
     let photoDeadline = null;
     let expireInterval = null;
@@ -318,7 +312,6 @@
       }
     }
 
-    // ฟังก์ชันรีเฟรชหน้าจอเมื่อหมดเวลาหรือมีการพับจอค้างไว้ (ข้ามสำหรับแอดมิน)
     function forceResetPage(reasonText) {
       if (isSubmitting || isAdminAccount) return;
       clearInterval(expireInterval);
@@ -334,7 +327,6 @@
       });
     }
 
-    // เริ่มนับถอยหลังทันทีหลังกดถ่ายรูป (ข้ามสำหรับแอดมิน)
     function startPhotoExpirationTimer() {
       if (isAdminAccount) return;
       clearInterval(expireInterval);
@@ -360,7 +352,6 @@
       }, 1000);
     }
 
-    // ตรวจจับการพับหน้าจอ / สลับแอป / ล็อกหน้าจอ หลังถ่ายรูปไปแล้ว
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && photoDeadline !== null && !isSubmitting && !isAdminAccount) {
         if (Date.now() > photoDeadline) {
@@ -439,7 +430,6 @@
       if (row[3]) columnCData.readOnly = true;
       if (row[4]) columnDData.readOnly = true;
 
-      // หากในคอลัมน์ชั้นปี (row[4]) มีคำว่า Admin ให้เปิดโหมดไม่จำกัดครั้งให้อัตโนมัติ
       if (String(row[4] || "").toLowerCase().includes("admin")) {
         activateAdminModeUI();
       }
@@ -492,31 +482,75 @@
           });
       }
 
+      // ถ่ายภาพพร้อมฝังลายน้ำโทนนักศึกษาแพทย์ (ชื่อ-สกุล, รหัส, วันที่-เวลา)
       function capturePhoto() {
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        canvas.width = video.videoWidth || 720;
+        canvas.height = video.videoHeight || 960;
 
+        // กลับด้านภาพกล้องหน้าให้ถูกต้องตามจริง
         context.save();
         context.scale(-1, 1);
         context.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
         context.restore();
 
-        // แถบประทับเวลาโทน Navy Medical
-        const barHeight = Math.max(56, canvas.height * 0.13);
-        context.fillStyle = "rgba(9, 30, 58, 0.82)";
+        // ลายน้ำจางกลางภาพ (ป้องกันการนำภาพไปใช้ซ้ำ)
+        context.save();
+        context.translate(canvas.width / 2, canvas.height / 2);
+        context.rotate((-24 * Math.PI) / 180);
+        context.font = `600 ${Math.max(16, Math.floor(canvas.width * 0.036))}px 'Prompt', sans-serif`;
+        context.fillStyle = "rgba(255, 255, 255, 0.16)";
+        context.textAlign = "center";
+        context.fillText(`CLINICAL ATTENDANCE • ${getFormattedDate()}`, 0, -14);
+        context.fillText(`${columnBData.value || "นศพ."} (${columnCData.value || "-"})`, 0, 22);
+        context.restore();
+
+        // แถบป้ายข้อมูลทางการแพทย์ด้านล่างภาพ
+        const barHeight = Math.max(82, Math.floor(canvas.height * 0.145));
+        const grad = context.createLinearGradient(0, canvas.height - barHeight, canvas.width, canvas.height);
+        grad.addColorStop(0, "rgba(9, 30, 58, 0.92)");
+        grad.addColorStop(1, "rgba(15, 82, 87, 0.92)");
+        context.fillStyle = grad;
         context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
-        const fontSize = Math.max(13, Math.floor(canvas.width * 0.032));
-        context.font = `bold ${fontSize}px sans-serif`;
+        // เส้นคาดสีทอง/มิ้นต์ด้านบนของแถบลายน้ำ
+        context.fillStyle = "#2DD4BF";
+        context.fillRect(0, canvas.height - barHeight, canvas.width, 4);
+
+        const padX = Math.max(16, Math.floor(canvas.width * 0.035));
+        const titleSize = Math.max(13, Math.floor(canvas.width * 0.026));
+        const nameSize = Math.max(16, Math.floor(canvas.width * 0.035));
+        const timeSize = Math.max(14, Math.floor(canvas.width * 0.03));
+
+        // บรรทัดที่ 1: หัวข้อระบบ + รหัส
+        context.fillStyle = "#5EEAD4";
+        context.font = `600 ${titleSize}px 'Prompt', sans-serif`;
+        context.textAlign = "left";
+        context.fillText(
+          `✚ CLINICAL CHECK-IN | รหัส นศพ. ${columnCData.value || "-"} (${columnDData.value || "-"})`,
+          padX,
+          canvas.height - barHeight + titleSize + 10
+        );
+
+        // บรรทัดที่ 2: ชื่อ - นามสกุล
         context.fillStyle = "#FFFFFF";
+        context.font = `700 ${nameSize}px 'Prompt', sans-serif`;
+        context.fillText(
+          `ชื่อ-สกุล: ${columnBData.value || "-"}`,
+          padX,
+          canvas.height - barHeight + titleSize + nameSize + 18
+        );
 
-        const stampTime = `${getFormattedDate()} ${document.getElementById("time").textContent}`;
-        const stampName = `${columnBData.value} (${columnCData.value})`;
-
-        context.fillText(`DATE/TIME: ${stampTime}`, 14, canvas.height - barHeight + fontSize + 6);
-        context.fillText(`MED-ID: ${stampName}`, 14, canvas.height - 12);
+        // บรรทัดที่ 3: วันที่และเวลาที่บันทึกจริง
+        const liveTimeStr = document.getElementById("time").textContent;
+        context.fillStyle = "#FDE68A";
+        context.font = `600 ${timeSize}px 'Prompt', sans-serif`;
+        context.fillText(
+          `บันทึกเมื่อ: ${getFormattedDate()} เวลา ${liveTimeStr} น.`,
+          padX,
+          canvas.height - 12
+        );
 
         previewImage.src = canvas.toDataURL("image/png");
         previewImage.style.display = "block";
@@ -527,7 +561,6 @@
           stream.getTracks().forEach((track) => track.stop());
         }
 
-        // เริ่มนับถอยหลังทันทีที่ถ่ายรูปเสร็จ (เฉพาะผู้ใช้ทั่วไป)
         startPhotoExpirationTimer();
       }
 
@@ -654,44 +687,66 @@
       });
     }
 
-    function flexRow(label, value, color, size) {
-      color = color || "#0F172A";
-      size = size || "sm";
+    function flexInfoRow(label, value, valueColor, isBold) {
       return {
         type: "box",
-        layout: "baseline",
+        layout: "horizontal",
+        spacing: "sm",
         contents: [
-          { type: "text", text: label, weight: "bold", size: "xs", flex: 2, color: "#475569" },
-          { type: "text", text: value || "-", size: size, color: color, align: "end", flex: 3, wrap: true },
-        ],
+          {
+            type: "text",
+            text: label,
+            size: "xs",
+            color: "#64748B",
+            flex: 3
+          },
+          {
+            type: "text",
+            text: value || "-",
+            size: "xs",
+            color: valueColor || "#0F172A",
+            weight: isBold ? "bold" : "regular",
+            align: "end",
+            flex: 5,
+            wrap: true
+          }
+        ]
       };
     }
 
+    // 🎨 LINE Flex Message โทนนักศึกษาแพทย์ (Medical Clerkship Card) + รูปภาพคลิกขยายดูได้
     async function sendFlexMessage(imageUrl, mapsLink, serverTime, workStatus, minutes, serverDate, round) {
       const isLate = workStatus === "สาย";
-      const badgeColor = isLate ? "#BE123C" : "#0F766E";
-      const badgeBg = isLate ? "#FFE4E6" : "#CCFBF1";
-      const statusLabel = isLate ? `สาย (${minutes} นาที)` : "ตรงเวลา";
-      const roundTitle = `ลงเวลาปฏิบัติงาน (ครั้งที่ ${round || 1})`;
+      const statusText = isLate ? `มาสาย ${minutes} นาที` : "ตรงเวลาปกติ";
+      const statusTextColor = isLate ? "#BE123C" : "#0F766E";
+      const statusBgColor = isLate ? "#FFE4E6" : "#CCFBF1";
+      const headerAccent = isLate ? "#F43F5E" : "#2DD4BF";
+      const roundNumber = round || 1;
+      const noteText = noteInput.value ? noteInput.value.trim() : "";
+
+      const detailContents = [
+        flexInfoRow("ชื่อ-สกุล (นศพ.)", columnBData.value, "#0F294A", true),
+        flexInfoRow("รหัสนักศึกษาแพทย์", columnCData.value, "#0F172A", true),
+        flexInfoRow("ชั้นปี / กลุ่มปฏิบัติงาน", columnDData.value, "#334155", false)
+      ];
+
+      if (noteText) {
+        detailContents.push(flexInfoRow("หอผู้ป่วย / หมายเหตุ", noteText, "#0F5257", true));
+      }
 
       const flexMessage = {
         type: "flex",
-        altText: `${roundTitle} - ${statusLabel}`,
+        altText: `บันทึกเวลาปฏิบัติงานคลินิก (ครั้งที่ ${roundNumber}) - ${statusText}`,
         contents: {
           type: "bubble",
           size: "mega",
-          hero: {
-            type: "image",
-            url: imageUrl,
-            size: "full",
-            aspectRatio: "20:15",
-            aspectMode: "cover",
-          },
-          body: {
+          header: {
             type: "box",
             layout: "vertical",
-            spacing: "md",
-            paddingAll: "20px",
+            backgroundColor: "#091E3A",
+            paddingAll: "14px",
+            paddingStart: "18px",
+            paddingEnd: "18px",
             contents: [
               {
                 type: "box",
@@ -700,102 +755,178 @@
                 contents: [
                   {
                     type: "text",
-                    text: roundTitle,
+                    text: "✚ CLINICAL ATTENDANCE",
+                    color: headerAccent,
+                    size: "xxs",
                     weight: "bold",
-                    size: "md",
-                    color: "#0F294A",
-                    flex: 3,
+                    flex: 1
+                  },
+                  {
+                    type: "text",
+                    text: `รอบที่ ${roundNumber}`,
+                    color: "#E2E8F0",
+                    size: "xxs",
+                    weight: "bold",
+                    align: "end"
+                  }
+                ]
+              },
+              {
+                type: "text",
+                text: "บันทึกเวลาปฏิบัติงานนักศึกษาแพทย์",
+                color: "#FFFFFF",
+                size: "md",
+                weight: "bold",
+                margin: "xs",
+                wrap: true
+              }
+            ]
+          },
+          hero: {
+            type: "image",
+            url: imageUrl,
+            size: "full",
+            aspectRatio: "4:3",
+            aspectMode: "cover",
+            action: {
+              type: "uri",
+              label: "แตะเพื่อดูภาพถ่ายขนาดเต็ม",
+              uri: imageUrl
+            }
+          },
+          body: {
+            type: "box",
+            layout: "vertical",
+            spacing: "md",
+            paddingAll: "18px",
+            backgroundColor: "#FFFFFF",
+            contents: [
+              // แถบแสดงวันที่ เวลา และป้ายสถานะ (ไม่ตัดคำ)
+              {
+                type: "box",
+                layout: "horizontal",
+                alignItems: "center",
+                backgroundColor: "#F8FAFC",
+                cornerRadius: "12px",
+                paddingAll: "12px",
+                borderWidth: "1px",
+                borderColor: "#E2E8F0",
+                contents: [
+                  {
+                    type: "box",
+                    layout: "vertical",
+                    flex: 1,
+                    contents: [
+                      {
+                        type: "text",
+                        text: `วันที่ ${serverDate || getFormattedDate()}`,
+                        size: "xxs",
+                        color: "#64748B",
+                        weight: "bold"
+                      },
+                      {
+                        type: "text",
+                        text: `${serverTime} น.`,
+                        size: "xl",
+                        weight: "bold",
+                        color: "#091E3A",
+                        margin: "xs"
+                      }
+                    ]
                   },
                   {
                     type: "box",
                     layout: "vertical",
-                    backgroundColor: badgeBg,
-                    cornerRadius: "20px",
-                    paddingAll: "5px",
-                    paddingStart: "10px",
-                    paddingEnd: "10px",
+                    backgroundColor: statusBgColor,
+                    cornerRadius: "8px",
+                    paddingTop: "6px",
+                    paddingBottom: "6px",
+                    paddingStart: "12px",
+                    paddingEnd: "12px",
                     contents: [
                       {
                         type: "text",
-                        text: statusLabel,
+                        text: statusText,
                         size: "xs",
                         weight: "bold",
-                        color: badgeColor,
+                        color: statusTextColor,
                         align: "center",
-                      },
-                    ],
-                  },
-                ],
+                        wrap: true
+                      }
+                    ]
+                  }
+                ]
               },
-              { type: "separator", margin: "md" },
+              // รายละเอียดนักศึกษาแพทย์
               {
                 type: "box",
                 layout: "vertical",
-                margin: "md",
                 spacing: "sm",
-                contents: [
-                  flexRow("ชื่อ-สกุล", columnBData.value),
-                  flexRow("รหัสนักศึกษา", columnCData.value),
-                  flexRow("ชั้นปี/กลุ่ม", columnDData.value),
-                ],
+                margin: "xs",
+                contents: detailContents
               },
-              { type: "separator", margin: "md" },
+              {
+                type: "separator",
+                color: "#E2E8F0"
+              },
+              // สถานที่ปฏิบัติงาน
               {
                 type: "box",
                 layout: "vertical",
-                margin: "md",
-                spacing: "sm",
-                contents: [
-                  flexRow("วันที่", serverDate || getFormattedDate()),
-                  flexRow("เวลาบันทึก", `${serverTime} น.`, badgeColor, "lg"),
-                ],
-              },
-              { type: "separator", margin: "md" },
-              {
-                type: "box",
-                layout: "vertical",
-                margin: "md",
                 spacing: "xs",
                 contents: [
                   {
                     type: "text",
-                    text: "สถานที่ปฏิบัติงาน",
+                    text: "สถานที่ปฏิบัติงาน (GPS Verified)",
+                    size: "xxs",
                     weight: "bold",
-                    size: "xs",
-                    color: "#0F294A",
+                    color: "#0F5257"
                   },
                   {
                     type: "text",
                     text: fullAddressInput.value || "บันทึกพิกัด GPS เรียบร้อยแล้ว",
-                    wrap: true,
                     size: "xs",
-                    color: "#64748B",
-                  },
-                ],
-              },
-            ],
+                    color: "#475569",
+                    wrap: true
+                  }
+                ]
+              }
+            ]
           },
           footer: {
             type: "box",
             layout: "vertical",
             spacing: "sm",
-            paddingAll: "16px",
+            paddingAll: "14px",
+            backgroundColor: "#F8FAFC",
             contents: [
               {
                 type: "button",
                 style: "primary",
-                color: "#0F294A",
+                color: "#091E3A",
                 height: "sm",
                 action: {
                   type: "uri",
-                  label: "ตรวจสอบพิกัดบนแผนที่",
-                  uri: mapsLink,
-                },
+                  label: "📍 ตรวจสอบพิกัดบนแผนที่",
+                  uri: mapsLink
+                }
               },
-            ],
-          },
-        },
+              {
+                type: "button",
+                style: "secondary",
+                color: "#E2E8F0",
+                height: "sm",
+                action: {
+                  type: "uri",
+                  label: "🖼️ เปิดดูภาพถ่ายยืนยันตัวตน",
+                  uri: imageUrl
+                }
+              }
+            ]
+          }
+        }
       };
+
       await liff.sendMessages([flexMessage]);
       liff.closeWindow();
     }
@@ -932,7 +1063,6 @@
       document.getElementById("mapIframe").src = mapsUrl;
     }
 
-    // อัปเดตสถานะแถบ Step ด้านบน
     function updateStepIndicator(step) {
       for (let i = 1; i <= 3; i++) {
         const el = document.getElementById(`stepIndicator${i}`);
