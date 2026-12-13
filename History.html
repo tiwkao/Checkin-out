@@ -25,37 +25,94 @@
       background: linear-gradient(135deg, #091E3A 0%, #133B6B 60%, #0F5257 100%);
     }
 
-    /* ตั้งค่าสำหรับสั่งพิมพ์ / บันทึกเป็น PDF ผ่าน Safari หรือ Chrome */
+    /* ตั้งค่าสำหรับสั่งพิมพ์ / บันทึกเป็น PDF ให้พอดีกระดาษ A4 แนวตั้ง */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 8mm;
+    }
+
     @media print {
-      body * {
-        visibility: hidden;
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box !important;
       }
-      #pdfPreviewModal, #pdfPreviewPaper, #pdfPreviewPaper * {
-        visibility: visible;
+
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
       }
+
+      /* ซ่อนหน้าเว็บหลักและแถบเครื่องมือทั้งหมดด้วย display: none เพื่อไม่ให้เกิดหน้าว่างหน้าแรก */
+      #mainAppHeader,
+      #mainAppContainer,
+      #pdfPreviewToolbar,
+      #lineClientBanner,
+      .swal2-container {
+        display: none !important;
+      }
+
       #pdfPreviewModal {
+        display: block !important;
         position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
         background: #FFFFFF !important;
         overflow: visible !important;
         padding: 0 !important;
+        margin: 0 !important;
       }
-      #pdfPreviewToolbar {
-        display: none !important;
-      }
+
       #pdfPreviewScrollArea {
+        display: block !important;
         overflow: visible !important;
         padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
       }
+
       #pdfPreviewPaper {
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
         box-shadow: none !important;
+        border-radius: 0 !important;
         margin: 0 !important;
-        padding: 10mm !important;
+        padding: 0 !important;
       }
-      @page {
-        size: A4 portrait;
-        margin: 8mm;
+
+      /* บังคับตารางให้พอดี A4 ซ้ำหัวตารางทุกหน้า และห้ามตัดครึ่งแถว */
+      table.a4-report-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+      }
+
+      table.a4-report-table thead {
+        display: table-header-group !important;
+      }
+
+      table.a4-report-table tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      table.a4-report-table th,
+      table.a4-report-table td {
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+      }
+
+      .avoid-break {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
   </style>
@@ -63,7 +120,7 @@
 
 <body class="min-h-screen antialiased pb-10">
   <!-- Top Institutional Header -->
-  <header class="medical-gradient text-white pt-6 pb-16 px-5 shadow-md">
+  <header id="mainAppHeader" class="medical-gradient text-white pt-6 pb-16 px-5 shadow-md">
     <div class="max-w-md mx-auto">
       <div class="flex items-center justify-between border-b border-white/15 pb-3">
         <div class="flex items-center space-x-2.5">
@@ -78,7 +135,6 @@
           </div>
         </div>
         <div class="flex items-center space-x-1.5">
-          <!-- ปุ่มพรีวิวรายงานส่งอาจารย์ -->
           <button type="button" onclick="openReportPreview()"
             class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#091E3A] font-heading font-semibold text-xs shadow-sm flex items-center space-x-1 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -88,7 +144,6 @@
             <span>พรีวิวรายงาน</span>
           </button>
 
-          <!-- ปุ่มรีเฟรช -->
           <button type="button" onclick="refreshData()" title="รีเฟรชข้อมูล"
             class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-teal-200 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -101,7 +156,7 @@
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-md mx-auto px-4 -mt-11 relative z-10">
+  <main id="mainAppContainer" class="max-w-md mx-auto px-4 -mt-11 relative z-10">
     <input type="hidden" id="userId" name="userId">
     <input type="hidden" id="displayName" name="displayName">
 
@@ -109,7 +164,6 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 mb-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
         <div class="flex items-center space-x-3">
-          <!-- รูปโปรไฟล์นักศึกษาจากชีตสมาชิก -->
           <div class="w-12 h-12 rounded-xl overflow-hidden bg-[#0F294A] border border-slate-200 text-white flex items-center justify-center font-heading font-bold text-sm shadow-2xs shrink-0">
             <img id="studentAvatar" src="" alt="Profile" class="w-full h-full object-cover hidden">
             <span id="studentAvatarFallback">นศพ.</span>
@@ -203,7 +257,7 @@
   </main>
 
   <!-- ========================================================================= -->
-  <!-- Full-Screen PDF / Report Preview Modal (รองรับทั้งใน LINE LIFF และ Browser) -->
+  <!-- Full-Screen PDF / Report Preview Modal (จัดหน้าพอดีกระดาษ A4) -->
   <!-- ========================================================================= -->
   <div id="pdfPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-900/95 flex flex-col">
     <!-- แถบเครื่องมือด้านบนของหน้าพรีวิว -->
@@ -217,12 +271,11 @@
         </button>
         <div>
           <p class="text-xs font-heading font-semibold text-white">ตัวอย่างรายงาน (A4)</p>
-          <p id="previewEnvHint" class="text-[10px] text-teal-200">พร้อมแสดงผลให้อาจารย์ตรวจสอบ</p>
+          <p id="previewEnvHint" class="text-[10px] text-teal-200">จัดหน้าพอดีกระดาษ A4 แนวตั้ง</p>
         </div>
       </div>
 
       <div class="flex items-center space-x-1.5">
-        <!-- ปุ่มเปิดใน Safari / Chrome ภายนอก (แสดงเด่นเมื่ออยู่ในแอป LINE) -->
         <button type="button" id="openExternalBtn" onclick="openInExternalBrowser()"
           class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#091E3A] font-heading font-semibold text-[11px] flex items-center space-x-1 shadow-xs transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -231,7 +284,6 @@
           <span>เปิดเบราว์เซอร์เพื่อบันทึก PDF</span>
         </button>
 
-        <!-- ปุ่มสั่งพิมพ์ / บันทึก PDF (ทำงานได้ดีเมื่อเปิดใน Safari / Chrome / คอมพิวเตอร์) -->
         <button type="button" id="printPdfBtn" onclick="window.print()"
           class="px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-heading font-semibold text-[11px] flex items-center space-x-1 shadow-xs transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -247,9 +299,9 @@
       <span>หากต้องการบันทึกเป็นไฟล์ <strong>.PDF</strong> ส่งในแชท ให้กดปุ่ม <strong>"เปิดเบราว์เซอร์เพื่อบันทึก PDF"</strong> ด้านบน แล้วเลือก <strong>แชร์ &gt; พิมพ์ / บันทึกเป็น PDF</strong></span>
     </div>
 
-    <!-- พื้นที่เลื่อนดูเอกสาร A4 (รองรับการซูมนิ้วบนมือถือ) -->
+    <!-- พื้นที่เลื่อนดูเอกสาร A4 (กว้าง 210mm มาตรฐาน A4) -->
     <div id="pdfPreviewScrollArea" class="flex-1 overflow-auto p-3 sm:p-6">
-      <div id="pdfPreviewPaper" class="bg-white mx-auto shadow-2xl rounded-sm" style="width: 760px; max-width: none; padding: 24px 28px;">
+      <div id="pdfPreviewPaper" class="bg-white mx-auto shadow-2xl rounded-sm" style="width: 210mm; min-height: 297mm; padding: 12mm 14mm;">
         <!-- เนื้อหารายงานจะถูกสร้างที่นี่ -->
       </div>
     </div>
@@ -269,7 +321,7 @@
       studentId: '',
       yearGroup: '',
       photoUrl: '',
-      scheduleWeekday: '07:00',
+      scheduleWeekday: '07:15',
       scheduleWeekend: '08:30'
     };
 
@@ -278,7 +330,6 @@
       const paramUid = urlParams.get('uid');
       autoOpenPreviewOnLoad = urlParams.get('preview') === '1';
 
-      // กรณีถูกส่งต่อมาจาก LINE LIFF เพื่อเปิดพรีวิวบนเบราว์เซอร์ภายนอก (Safari / Chrome)
       if (paramUid) {
         document.getElementById('userId').value = paramUid;
         loadAllForUser(paramUid);
@@ -360,7 +411,7 @@
           studentProfile.studentId = found[3] || '';
           studentProfile.yearGroup = found[4] || '';
           studentProfile.photoUrl = normalizeDriveImageUrl(found[5], 'w500');
-          studentProfile.scheduleWeekday = found[7] || '07:00';
+          studentProfile.scheduleWeekday = found[7] || '07:15';
           studentProfile.scheduleWeekend = found[8] || '08:30';
 
           if (studentProfile.name) document.getElementById('name-info').textContent = studentProfile.name;
@@ -509,6 +560,18 @@
         return `${hours}:${minutes} น.`;
       }
       return str;
+    }
+
+    // ย่อข้อความที่อยู่ให้กระชับพอดีคอลัมน์กระดาษ A4
+    function formatCleanAddress(addr) {
+      if (!addr) return '-';
+      return String(addr)
+        .trim()
+        .replace(/,\s*ประเทศไทย$/g, '')
+        .replace(/,\s*Thailand$/gi, '')
+        .replace(/,\s*\d{5}(?=,|$)/g, '')
+        .replace(/อำเภอเมืองพิษณุโลก,\s*จังหวัดพิษณุโลก/g, 'อ.เมือง จ.พิษณุโลก')
+        .replace(/Mueang Phitsanulok District,\s*Phitsanulok Province/gi, 'Mueang Phitsanulok');
     }
 
     function renderTable() {
@@ -662,7 +725,7 @@
     }
 
     // =========================================================================
-    // เปิดหน้าพรีวิวรายงาน A4 (ใช้ได้ทั้งใน LINE LIFF และเบราว์เซอร์ภายนอก)
+    // เปิดหน้าพรีวิวรายงาน A4 (จัดขนาดและระยะห่างให้พอดีกับกระดาษ A4 แนวตั้ง)
     // =========================================================================
     function openReportPreview() {
       if (filteredRecords.length === 0) {
@@ -675,7 +738,6 @@
         return;
       }
 
-      // ตรวจสอบว่าเปิดอยู่ใน LINE In-App Browser หรือเบราว์เซอร์ภายนอก
       const isInLine = (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient());
       const bannerEl = document.getElementById('lineClientBanner');
       const externalBtn = document.getElementById('openExternalBtn');
@@ -712,11 +774,11 @@
         const statusStr = String(row[12] || 'ตรงเวลา').trim();
         const minStr = String(row[13] || '').trim();
         const noteStr = row[5] ? String(row[5]).trim() : '-';
-        const addrStr = row[8] ? String(row[8]).trim() : '-';
+        const addrStr = formatCleanAddress(row[8]);
         const isLate = statusStr.includes('สาย');
 
         const statusDisplay = isLate && minStr && minStr !== '0'
-          ? `${statusStr} (${minStr} นาที)`
+          ? `${statusStr} (${minStr} น.)`
           : statusStr;
 
         const statusBadgeStyle = isLate
@@ -726,56 +788,56 @@
         const rowBg = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
 
         return `
-          <tr style="background:${rowBg}; page-break-inside:avoid;">
-            <td style="padding:7px 6px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#475569;">${idx + 1}</td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; font-weight:600; color:#0F172A; white-space:nowrap;">${dateStr}</td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#1E293B; white-space:nowrap;">${timeStr}</td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#0F294A;">${typeStr}</td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:10px; font-weight:700;">
-              <span style="display:inline-block; padding:2px 8px; border-radius:999px; ${statusBadgeStyle}">${statusDisplay}</span>
+          <tr style="background:${rowBg};">
+            <td style="padding:5px 4px; border:1px solid #CBD5E1; text-align:center; font-size:9.5px; color:#475569; vertical-align:middle;">${idx + 1}</td>
+            <td style="padding:5px 4px; border:1px solid #CBD5E1; text-align:center; font-size:9.5px; font-weight:600; color:#0F172A; white-space:nowrap; vertical-align:middle;">${dateStr}</td>
+            <td style="padding:5px 4px; border:1px solid #CBD5E1; text-align:center; font-size:9.5px; color:#1E293B; white-space:nowrap; vertical-align:middle;">${timeStr}</td>
+            <td style="padding:5px 4px; border:1px solid #CBD5E1; text-align:center; font-size:9.5px; color:#0F294A; vertical-align:middle;">${typeStr}</td>
+            <td style="padding:5px 4px; border:1px solid #CBD5E1; text-align:center; font-size:9px; font-weight:700; vertical-align:middle;">
+              <span style="display:inline-block; padding:1.5px 6px; border-radius:999px; white-space:nowrap; ${statusBadgeStyle}">${statusDisplay}</span>
             </td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; font-size:10.5px; color:#334155;">${noteStr}</td>
-            <td style="padding:7px 8px; border:1px solid #CBD5E1; font-size:9.5px; color:#475569; line-height:1.35;">${addrStr}</td>
+            <td style="padding:5px 5px; border:1px solid #CBD5E1; font-size:9.5px; color:#334155; vertical-align:middle;">${noteStr}</td>
+            <td style="padding:5px 6px; border:1px solid #CBD5E1; font-size:8.5px; color:#475569; line-height:1.3; vertical-align:middle;">${addrStr}</td>
           </tr>
         `;
       }).join('');
 
       const paperEl = document.getElementById('pdfPreviewPaper');
       paperEl.innerHTML = `
-        <!-- หัวเอกสารทางการ -->
-        <div style="background:linear-gradient(135deg, #091E3A 0%, #133B6B 100%); color:#FFFFFF; padding:18px 22px; border-radius:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size:10px; letter-spacing:1.2px; color:#5EEAD4; font-weight:700; text-transform:uppercase;">CLINICAL ATTENDANCE REPORT • MEDICAL EDUCATION</div>
-            <div style="font-size:19px; font-weight:700; margin-top:2px; font-family:'Prompt', sans-serif;">รายงานสรุปการลงเวลาปฏิบัติงานทางคลินิก</div>
-            <div style="font-size:11.5px; color:#CBD5E1; margin-top:2px;">เอกสารรับรองประวัติการเข้าปฏิบัติงานของนักศึกษาแพทย์ (เสนออาจารย์ผู้รับผิดชอบรายวิชา/หอผู้ป่วย)</div>
+        <!-- หัวเอกสารทางการ (กระชับพอดี A4) -->
+        <div class="avoid-break" style="background:linear-gradient(135deg, #091E3A 0%, #133B6B 100%); color:#FFFFFF; padding:13px 18px; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="flex:1; padding-right:10px;">
+            <div style="font-size:8.5px; letter-spacing:1px; color:#5EEAD4; font-weight:700; text-transform:uppercase;">CLINICAL ATTENDANCE REPORT • MEDICAL EDUCATION</div>
+            <div style="font-size:15.5px; font-weight:700; margin-top:2px; font-family:'Prompt', sans-serif; line-height:1.25;">รายงานสรุปการลงเวลาปฏิบัติงานทางคลินิก</div>
+            <div style="font-size:10px; color:#CBD5E1; margin-top:2px;">เอกสารรับรองประวัติการเข้าปฏิบัติงานของนักศึกษาแพทย์ (เสนออาจารย์ผู้รับผิดชอบรายวิชา/หอผู้ป่วย)</div>
           </div>
-          <div style="text-align:right; font-size:10.5px; color:#E2E8F0; border-left:1px solid rgba(255,255,255,0.2); padding-left:14px;">
+          <div style="text-align:right; font-size:9.5px; color:#E2E8F0; border-left:1px solid rgba(255,255,255,0.22); padding-left:12px; white-space:nowrap;">
             <div>วันที่ออกรายงาน</div>
             <div style="font-weight:700; color:#FDE68A; margin-top:2px;">${printDateStr} น.</div>
           </div>
         </div>
 
         <!-- การ์ดข้อมูลนักศึกษา + รูปภาพโปรไฟล์ -->
-        <div style="display:flex; align-items:center; justify-content:space-between; background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; padding:14px 18px; margin-bottom:14px;">
-          <div style="display:flex; align-items:center; gap:16px;">
+        <div class="avoid-break" style="display:flex; align-items:center; justify-content:space-between; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:10px 14px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:12px; flex:1;">
             ${studentProfile.photoUrl
-              ? `<img src="${studentProfile.photoUrl}" style="width:76px; height:92px; object-fit:cover; border-radius:8px; border:2px solid #0F294A; background:#E2E8F0;" onerror="this.style.display='none'">`
-              : `<div style="width:76px; height:92px; border-radius:8px; border:2px solid #0F294A; background:#0F294A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;">นศพ.</div>`
+              ? `<img src="${studentProfile.photoUrl}" style="width:62px; height:76px; object-fit:cover; border-radius:6px; border:1.5px solid #0F294A; background:#E2E8F0; flex-shrink:0;" onerror="this.style.display='none'">`
+              : `<div style="width:62px; height:76px; border-radius:6px; border:1.5px solid #0F294A; background:#0F294A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;">นศพ.</div>`
             }
             <div>
-              <div style="font-size:11px; color:#0D9488; font-weight:700; text-transform:uppercase;">ข้อมูลประจำตัวนักศึกษาแพทย์</div>
-              <div style="font-size:17px; font-weight:700; color:#0F294A; margin:2px 0 4px 0; font-family:'Prompt', sans-serif;">${studentProfile.name || '-'}</div>
-              <table style="font-size:12px; color:#334155; border-collapse:collapse;">
+              <div style="font-size:9.5px; color:#0D9488; font-weight:700;">ข้อมูลประจำตัวนักศึกษาแพทย์</div>
+              <div style="font-size:14.5px; font-weight:700; color:#0F294A; margin:1px 0 3px 0; font-family:'Prompt', sans-serif;">${studentProfile.name || '-'}</div>
+              <table style="font-size:10.5px; color:#334155; border-collapse:collapse;">
                 <tr>
-                  <td style="padding:1px 14px 1px 0; color:#64748B;">รหัสนักศึกษา:</td>
+                  <td style="padding:1px 10px 1px 0; color:#64748B; white-space:nowrap;">รหัสนักศึกษา:</td>
                   <td style="padding:1px 0; font-weight:700; color:#0F172A;">${studentProfile.studentId || '-'}</td>
                 </tr>
                 <tr>
-                  <td style="padding:1px 14px 1px 0; color:#64748B;">ชั้นปี / กลุ่มปฏิบัติงาน:</td>
+                  <td style="padding:1px 10px 1px 0; color:#64748B; white-space:nowrap;">ชั้นปี / กลุ่มปฏิบัติงาน:</td>
                   <td style="padding:1px 0; font-weight:700; color:#0F172A;">${studentProfile.yearGroup || '-'}</td>
                 </tr>
                 <tr>
-                  <td style="padding:1px 14px 1px 0; color:#64748B;">เกณฑ์เวลาเข้างาน:</td>
+                  <td style="padding:1px 10px 1px 0; color:#64748B; white-space:nowrap;">เกณฑ์เวลาเข้างาน:</td>
                   <td style="padding:1px 0; color:#0F172A;">จ.-ศ. ไม่เกิน <strong>${studentProfile.scheduleWeekday} น.</strong> | ส.-อา. ไม่เกิน <strong>${studentProfile.scheduleWeekend} น.</strong></td>
                 </tr>
               </table>
@@ -783,38 +845,47 @@
           </div>
 
           <!-- กล่องสรุปสถิติขวา -->
-          <div style="display:flex; flex-direction:column; gap:6px; min-width:165px; border-left:1px dashed #CBD5E1; padding-left:16px;">
-            <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:11px; color:#475569;">ลงเวลาทั้งหมด</span>
-              <span style="font-size:14px; font-weight:700; color:#0F294A;">${total} ครั้ง</span>
+          <div style="display:flex; flex-direction:column; gap:4px; min-width:148px; border-left:1px dashed #CBD5E1; padding-left:12px; margin-left:8px;">
+            <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:5px; padding:4px 8px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:9.5px; color:#475569;">ลงเวลาทั้งหมด</span>
+              <span style="font-size:11.5px; font-weight:700; color:#0F294A;">${total} ครั้ง</span>
             </div>
-            <div style="background:#F0FDFA; border:1px solid #99F6E4; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:11px; color:#0F766E;">ตรงเวลา (${onTimePercent}%)</span>
-              <span style="font-size:14px; font-weight:700; color:#0F766E;">${onTimeCount} ครั้ง</span>
+            <div style="background:#F0FDFA; border:1px solid #99F6E4; border-radius:5px; padding:4px 8px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:9.5px; color:#0F766E;">ตรงเวลา (${onTimePercent}%)</span>
+              <span style="font-size:11.5px; font-weight:700; color:#0F766E;">${onTimeCount} ครั้ง</span>
             </div>
-            <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:11px; color:#BE123C;">มาสาย</span>
-              <span style="font-size:14px; font-weight:700; color:#BE123C;">${lateCount} ครั้ง</span>
+            <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:5px; padding:4px 8px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:9.5px; color:#BE123C;">มาสาย</span>
+              <span style="font-size:11.5px; font-weight:700; color:#BE123C;">${lateCount} ครั้ง</span>
             </div>
           </div>
         </div>
 
         <!-- หัวข้อตาราง -->
-        <div style="font-size:13px; font-weight:700; color:#0F294A; margin-bottom:6px; font-family:'Prompt', sans-serif;">
+        <div style="font-size:11px; font-weight:700; color:#0F294A; margin-bottom:5px; font-family:'Prompt', sans-serif;">
           รายละเอียดบันทึกการลงเวลาปฏิบัติงานรายวัน (${currentFilter === 'all' ? 'ทั้งหมด' : currentFilter === 'ontime' ? 'เฉพาะตรงเวลา' : 'เฉพาะมาสาย'})
         </div>
 
-        <!-- ตารางรายการเช็คอิน -->
-        <table style="width:100%; border-collapse:collapse; margin-bottom:22px;">
+        <!-- ตารางรายการเช็คอิน (กำหนดสัดส่วนคอลัมน์พอดีกระดาษ A4) -->
+        <table class="a4-report-table" style="width:100%; border-collapse:collapse; margin-bottom:16px; table-layout:fixed;">
+          <colgroup>
+            <col style="width: 6%;">
+            <col style="width: 11%;">
+            <col style="width: 9%;">
+            <col style="width: 14%;">
+            <col style="width: 15%;">
+            <col style="width: 14%;">
+            <col style="width: 31%;">
+          </colgroup>
           <thead>
-            <tr style="background:#0F294A; color:#FFFFFF; font-size:11px; font-family:'Prompt', sans-serif;">
-              <th style="padding:8px 6px; border:1px solid #0F294A; width:36px;">ลำดับ</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A; width:78px;">วันที่</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A; width:65px;">เวลา</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A; width:105px;">รายการ</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A; width:105px;">สถานะ</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A; width:115px;">หมายเหตุ / วอร์ด</th>
-              <th style="padding:8px 8px; border:1px solid #0F294A;">สถานที่ยืนยันพิกัด GPS</th>
+            <tr style="background:#0F294A; color:#FFFFFF; font-size:9.5px; font-family:'Prompt', sans-serif;">
+              <th style="padding:6px 4px; border:1px solid #0F294A;">ลำดับ</th>
+              <th style="padding:6px 4px; border:1px solid #0F294A;">วันที่</th>
+              <th style="padding:6px 4px; border:1px solid #0F294A;">เวลา</th>
+              <th style="padding:6px 4px; border:1px solid #0F294A;">รายการ</th>
+              <th style="padding:6px 4px; border:1px solid #0F294A;">สถานะ</th>
+              <th style="padding:6px 4px; border:1px solid #0F294A;">หมายเหตุ / วอร์ด</th>
+              <th style="padding:6px 6px; border:1px solid #0F294A;">สถานที่ยืนยันพิกัด GPS</th>
             </tr>
           </thead>
           <tbody>
@@ -823,18 +894,18 @@
         </table>
 
         <!-- ส่วนลงนามรับรองท้ายเอกสาร -->
-        <div style="display:flex; justify-content:space-between; margin-top:26px; page-break-inside:avoid; font-size:11.5px; color:#334155;">
-          <div style="width:45%; text-align:center;">
-            <div style="margin-bottom:28px;">ขอรับรองว่าข้อมูลการลงเวลาข้างต้นเป็นความจริง</div>
-            <div>ลงชื่อ ...................................................... ผู้บันทึก</div>
-            <div style="margin-top:4px; font-weight:700; color:#0F172A;">(${studentProfile.name || '....................................................'})</div>
-            <div style="font-size:10.5px; color:#64748B;">นักศึกษาแพทย์ รหัส ${studentProfile.studentId || '-'}</div>
+        <div class="avoid-break" style="display:flex; justify-content:space-between; margin-top:18px; font-size:10px; color:#334155;">
+          <div style="width:46%; text-align:center;">
+            <div style="margin-bottom:22px;">ขอรับรองว่าข้อมูลการลงเวลาข้างต้นเป็นความจริง</div>
+            <div>ลงชื่อ .................................................... ผู้บันทึก</div>
+            <div style="margin-top:3px; font-weight:700; color:#0F172A;">(${studentProfile.name || '..................................................'})</div>
+            <div style="font-size:9px; color:#64748B;">นักศึกษาแพทย์ รหัส ${studentProfile.studentId || '-'}</div>
           </div>
-          <div style="width:45%; text-align:center;">
-            <div style="margin-bottom:28px;">ตรวจรับรองการปฏิบัติงานทางคลินิก</div>
-            <div>ลงชื่อ ...................................................... อาจารย์แพทย์</div>
-            <div style="margin-top:4px;">(............................................................)</div>
-            <div style="font-size:10.5px; color:#64748B;">วันที่ ......... / ................. / .............</div>
+          <div style="width:46%; text-align:center;">
+            <div style="margin-bottom:22px;">ตรวจรับรองการปฏิบัติงานทางคลินิก</div>
+            <div>ลงชื่อ .................................................... อาจารย์แพทย์</div>
+            <div style="margin-top:3px;">(..........................................................)</div>
+            <div style="font-size:9px; color:#64748B;">วันที่ ......... / ................. / .............</div>
           </div>
         </div>
       `;
@@ -848,7 +919,6 @@
       document.body.style.overflow = '';
     }
 
-    // ส่งลิงก์พร้อม uid ไปเปิดในเบราว์เซอร์ภายนอก (Safari / Chrome) เพื่อให้บันทึก PDF ได้สมบูรณ์
     function openInExternalBrowser() {
       const uid = document.getElementById('userId').value;
       const baseUrl = window.location.href.split('?')[0];
