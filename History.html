@@ -4,216 +4,426 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ประวัติการบันทึก</title>
-  <!-- นำเข้า Tailwind CSS สำหรับการออกแบบ UI -->
+  <title>ประวัติการปฏิบัติงาน | นักศึกษาแพทย์</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- นำเข้า SweetAlert2 สำหรับแสดงกล่องข้อความแจ้งเตือน -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <!-- นำเข้า LIFF SDK ของ LINE -->
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
-  <!-- นำเข้า Heroicons สำหรับไอคอน -->
-  <script src="https://unpkg.com/heroicons@2.0.13/dist/heroicons.min.js"></script>
+  <!-- Google Fonts: Prompt & Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    /* CSS สำหรับแสดงสถานะการโหลด */
-    #loading {
-      display: none;
-      text-align: center;
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-heading, button, th {
+      font-family: 'Prompt', sans-serif;
+    }
+    .medical-gradient {
+      background: linear-gradient(135deg, #091E3A 0%, #133B6B 60%, #0F5257 100%);
     }
   </style>
 </head>
 
-<body class="bg-white max-w-md mx-auto h-screen">
-  <div class="container p-4">
-    <div class="p-2">
-      <input type="hidden" id="userId" name="userId">
-      <input type="hidden" id="displayName" name="displayName">
+<body class="min-h-screen antialiased pb-10">
+  <!-- Top Institutional Header -->
+  <header class="medical-gradient text-white pt-6 pb-16 px-5 shadow-md">
+    <div class="max-w-md mx-auto">
+      <div class="flex items-center justify-between border-b border-white/15 pb-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-lg bg-white/10 border border-amber-400/50 flex items-center justify-center backdrop-blur-sm">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-teal-200 font-heading font-medium">Clinical Attendance Log</p>
+            <h1 class="text-base font-semibold tracking-wide text-white">ประวัติการลงเวลาปฏิบัติงาน</h1>
+          </div>
+        </div>
+        <button type="button" onclick="refreshData()" title="รีเฟรชข้อมูล"
+          class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-teal-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-      <!-- แสดงข้อมูลหลัก -->
-      <div id="main-info" class="bg-slate-100 rounded shadow-sm p-6 mb-6 text-sm flex flex-col space-y-2">
-        <div class="flex items-center">
-          <strong>ชื่อ:</strong>
-          <span id="name-info" class="font-medium ml-1"></span>
+  <!-- Main Container -->
+  <main class="max-w-md mx-auto px-4 -mt-11 relative z-10">
+    <input type="hidden" id="userId" name="userId">
+    <input type="hidden" id="displayName" name="displayName">
+
+    <!-- Student Profile & Summary Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 mb-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0F294A] text-white flex items-center justify-center font-heading font-bold text-sm shadow-2xs">
+            นศพ.
+          </div>
+          <div>
+            <p id="name-info" class="text-sm font-heading font-semibold text-[#0F294A]">กำลังโหลดข้อมูล...</p>
+            <p class="text-xs text-slate-500">รหัสนักศึกษา: <span id="employee-id-info" class="font-mono font-medium text-slate-700">-</span></p>
+          </div>
         </div>
-        <div class="flex items-center">
-          <strong>รหัสนักศึกษา:</strong>
-          <span id="employee-id-info" class="font-medium ml-1"></span>
-        </div>
+        <span class="text-[10px] font-heading bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-md font-medium">
+          บันทึกคลินิก
+        </span>
       </div>
 
-      <!-- ตารางแสดงข้อมูล -->
+      <!-- สถิติสรุป 3 ช่อง -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-50 border border-slate-200/70 rounded-xl py-2.5 px-2">
+          <p class="text-[11px] text-slate-500 font-heading">ทั้งหมด</p>
+          <p id="statTotal" class="text-lg font-heading font-bold text-[#0F294A] tabular-nums">0</p>
+        </div>
+        <div class="bg-teal-50/70 border border-teal-200/70 rounded-xl py-2.5 px-2">
+          <p class="text-[11px] text-teal-700 font-heading">ตรงเวลา</p>
+          <p id="statOnTime" class="text-lg font-heading font-bold text-teal-700 tabular-nums">0</p>
+        </div>
+        <div class="bg-rose-50/70 border border-rose-200/70 rounded-xl py-2.5 px-2">
+          <p class="text-[11px] text-rose-700 font-heading">มาสาย</p>
+          <p id="statLate" class="text-lg font-heading font-bold text-rose-600 tabular-nums">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ตัวกรองสถานะ & ค้นหา -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 mb-4">
+      <div class="flex items-center space-x-1.5 mb-2.5">
+        <button type="button" onclick="setFilter('all')" id="filter-all"
+          class="flex-1 py-1.5 px-2 rounded-lg text-xs font-heading font-medium bg-[#0F294A] text-white transition">
+          ทั้งหมด
+        </button>
+        <button type="button" onclick="setFilter('ontime')" id="filter-ontime"
+          class="flex-1 py-1.5 px-2 rounded-lg text-xs font-heading font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          ตรงเวลา
+        </button>
+        <button type="button" onclick="setFilter('late')" id="filter-late"
+          class="flex-1 py-1.5 px-2 rounded-lg text-xs font-heading font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          มาสาย
+        </button>
+      </div>
+      <div class="relative">
+        <input type="text" id="searchInput" oninput="applyFilters()" placeholder="ค้นหาวันที่ หรือ หมายเหตุ / วอร์ด..."
+          class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A] focus:bg-white">
+        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- ตารางแสดงประวัติการลงเวลา -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 rounded shadow-sm">
-          <!-- เพิ่ม rounded-t-lg ให้กับ thead -->
-          <thead class="rounded-t-lg">
-            <tr class="text-slate-100 text-center text-xs">
-              <th class="py-2 px-4 bg-slate-800 rounded-tl-lg">สถานะ</th>
-              <th class="py-2 px-4 bg-slate-800 ">หมายเหตุ</th>
-              <th class="py-2 px-4 bg-slate-800 rounded-tr-lg">วันที่เวลา</th>
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead>
+            <tr class="bg-[#0F294A] text-white text-[11px] font-heading tracking-wide">
+              <th class="py-3 px-3 text-left">สถานะการลงเวลา</th>
+              <th class="py-3 px-2 text-center">หมายเหตุ</th>
+              <th class="py-3 px-3 text-right">วันที่ / เวลา</th>
             </tr>
           </thead>
-          <tbody id="data-table" class="text-slate-600 text-xs">
-            <!-- ข้อมูลการบันทึกจะแสดงที่นี่ -->
+          <tbody id="data-table" class="divide-y divide-slate-100 text-slate-700 text-xs">
+            <!-- แถวข้อมูลจะถูกสร้างที่นี่ -->
           </tbody>
         </table>
       </div>
 
-      <!-- ตัวควบคุมการแบ่งหน้า -->
-      <div id="pagination-controls" class="mt-4 text-sm flex flex-wrap justify-center"></div>
-      <!-- แสดงสถานะการโหลด -->
-      <div id="loading" class="text-center text-slate-800 mt-4 text-sm">กำลังโหลด...</div>
-    </div>
-  </div>
+      <!-- Loading State -->
+      <div id="loading" class="py-8 text-center">
+        <div class="w-7 h-7 border-3 border-[#0F294A] border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+        <p class="text-xs text-slate-500 font-heading">กำลังโหลดประวัติการลงเวลา...</p>
+      </div>
+    </section>
+
+    <!-- ตัวควบคุมการแบ่งหน้า -->
+    <div id="pagination-controls" class="mt-4 flex flex-wrap justify-center items-center gap-1.5"></div>
+
+    <footer class="text-center mt-5 text-[11px] text-slate-400 font-heading">
+      แตะที่รายการเพื่อดูรายละเอียดสถานที่และหลักฐานการลงเวลา
+    </footer>
+  </main>
 
   <script src="Config.js"></script>
   <script>
-    // จำนวนรายการที่จะแสดงต่อหน้า
     const itemsPerPage = 10;
     let currentPage = 1;
+    let allUserRecords = [];     // เก็บข้อมูลทั้งหมดของผู้ใช้ (เรียงล่าสุดขึ้นก่อน)
+    let filteredRecords = [];    // เก็บข้อมูลหลังกรอง
+    let currentFilter = 'all';   // 'all' | 'ontime' | 'late'
 
-    // เริ่มต้นเมื่อโหลดหน้าเสร็จ
     window.onload = function () {
       initializeLiff();
     };
 
-    // ฟังก์ชันเริ่มต้น LIFF
     async function initializeLiff() {
-      await liff.init({ liffId: `${LIFF_HISTORY}` });
-      if (liff.isLoggedIn()) {
-        getUserProfile();
-      } else {
-        liff.login();
+      try {
+        await liff.init({ liffId: `${LIFF_HISTORY}` });
+        if (liff.isLoggedIn()) {
+          getUserProfile();
+        } else {
+          liff.login();
+        }
+      } catch (error) {
+        console.error('LIFF Init Error:', error);
       }
     }
 
-    // ฟังก์ชันดึงข้อมูลโปรไฟล์ผู้ใช้
     async function getUserProfile() {
       try {
         const profile = await liff.getProfile();
         document.getElementById('userId').value = profile.userId;
         document.getElementById('displayName').value = profile.displayName;
-        fetchData(profile.userId);
+        await fetchData(profile.userId);
       } catch (error) {
         console.error('Error getting profile data:', error);
       }
     }
 
-    // ฟังก์ชันดึงข้อมูลจาก Web App
+    function refreshData() {
+      const uid = document.getElementById('userId').value;
+      if (uid) fetchData(uid);
+    }
+
     async function fetchData(userId) {
-      document.getElementById('loading').style.display = 'block';
+      const loadingEl = document.getElementById('loading');
+      const tableEl = document.getElementById('data-table');
+      loadingEl.style.display = 'block';
+      tableEl.innerHTML = '';
+
       try {
         const response = await fetch(`${WEB_APP_URL}`);
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
+        if (!response.ok) throw new Error('Network response was not ok');
+
         const data = await response.json();
-        console.log('Fetched data:', data);
-        const filteredData = data.filter(row => row[11] === userId); // กรองข้อมูลตาม userId (คอลัมน์ที่ 11)
+        const userRows = data.filter(row => String(row[11]).trim() === String(userId).trim());
 
-        // แสดงชื่อและรหัสพนักงานจากแถวสุดท้าย
-        if (filteredData.length > 0) {
-          const lastRow = filteredData[filteredData.length - 1];
-          document.getElementById('name-info').textContent = lastRow[2];
-          document.getElementById('employee-id-info').textContent = lastRow[3];
+        if (userRows.length > 0) {
+          const lastRow = userRows[userRows.length - 1];
+          document.getElementById('name-info').textContent = lastRow[2] || '-';
+          document.getElementById('employee-id-info').textContent = lastRow[3] || '-';
+        } else {
+          document.getElementById('name-info').textContent = document.getElementById('displayName').value || 'ไม่พบประวัติ';
         }
 
-        buildTable('data-table', filteredData);
+        // เรียงจากล่าสุดไปเก่าสุด
+        allUserRecords = userRows.slice().reverse();
+        updateSummaryStats(allUserRecords);
+        applyFilters();
       } catch (error) {
         console.error('Error fetching data:', error);
-        document.getElementById('data-table').innerHTML = '<tr><td colspan="3" class="text-center">เกิดข้อผิดพลาดในการดึงข้อมูล กรุณาตรวจสอบคอนโซลสำหรับรายละเอียดเพิ่มเติม</td></tr>';
+        tableEl.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-8 text-center text-rose-600 font-heading text-xs">
+              เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง
+            </td>
+          </tr>`;
       } finally {
-        document.getElementById('loading').style.display = 'none';
+        loadingEl.style.display = 'none';
       }
     }
 
-    // ฟังก์ชันจัดรูปแบบวันที่
-    function formatDate(dateString) {
-      const date = new Date(dateString);
-      const day = String(date.getDate()).padStart(2, '0');
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const year = date.getFullYear();
-      return `${day}/${month}/${year}`;
+    // คำนวณสถิติทั้งหมด / ตรงเวลา / มาสาย
+    function updateSummaryStats(records) {
+      let total = records.length;
+      let lateCount = 0;
+      let onTimeCount = 0;
+
+      records.forEach(row => {
+        const statusCol = String(row[12] || '');
+        const isLate = statusCol.includes('สาย');
+        if (isLate) {
+          lateCount++;
+        } else {
+          onTimeCount++;
+        }
+      });
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statOnTime').textContent = onTimeCount;
+      document.getElementById('statLate').textContent = lateCount;
     }
 
-    // ฟังก์ชันจัดรูปแบบเวลา
-    function formatTime(timeString) {
-      const date = new Date(timeString);
-      const hours = String(date.getHours()).padStart(2, '0');
-      const minutes = String(date.getMinutes()).padStart(2, '0');
-      return `${hours}:${minutes}`;
+    // ตั้งค่าปุ่มตัวกรอง
+    function setFilter(type) {
+      currentFilter = type;
+      ['all', 'ontime', 'late'].forEach(key => {
+        const btn = document.getElementById(`filter-${key}`);
+        if (key === type) {
+          btn.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-heading font-medium bg-[#0F294A] text-white transition';
+        } else {
+          btn.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-heading font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+      applyFilters();
     }
 
-    // ฟังก์ชันสร้างตารางแสดงข้อมูล
-    function buildTable(tableId, values) {
-      const table = document.getElementById(tableId);
+    function applyFilters() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      filteredRecords = allUserRecords.filter(row => {
+        const statusCol = String(row[12] || '');
+        const isLate = statusCol.includes('สาย');
+
+        if (currentFilter === 'ontime' && isLate) return false;
+        if (currentFilter === 'late' && !isLate) return false;
+
+        if (keyword) {
+          const noteText = String(row[5] || '').toLowerCase();
+          const dateText = smartFormatDate(row[6]).toLowerCase();
+          const statusText = String(row[4] || '').toLowerCase() + ' ' + statusCol.toLowerCase();
+          return noteText.includes(keyword) || dateText.includes(keyword) || statusText.includes(keyword);
+        }
+        return true;
+      });
+
+      currentPage = 1;
+      renderTable();
+    }
+
+    // แปลงวันที่ให้รองรับทั้ง dd/MM/yyyy และ ISO Date (แก้ปัญหา NaN/NaN/NaN)
+    function smartFormatDate(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(str)) return str;
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const day = String(d.getDate()).padStart(2, '0');
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          const year = d.getFullYear();
+          return `${day}/${month}/${year}`;
+        }
+      }
+      return str;
+    }
+
+    // แปลงเวลาให้รองรับทั้ง HH:mm และ ISO Date (แก้ปัญหา NaN:NaN)
+    function smartFormatTime(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) {
+        return str.substring(0, 5) + ' น.';
+      }
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const hours = String(d.getHours()).padStart(2, '0');
+        const minutes = String(d.getMinutes()).padStart(2, '0');
+        return `${hours}:${minutes} น.`;
+      }
+      return str;
+    }
+
+    function renderTable() {
+      const table = document.getElementById('data-table');
       table.innerHTML = '';
+
+      if (filteredRecords.length === 0) {
+        table.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-10 text-center text-slate-400 font-heading text-xs">
+              ไม่พบรายการประวัติการลงเวลา
+            </td>
+          </tr>`;
+        updatePaginationControls(0);
+        return;
+      }
 
       const startIndex = (currentPage - 1) * itemsPerPage;
       const endIndex = startIndex + itemsPerPage;
-      const reversedValues = values.slice().reverse(); // แสดงข้อมูลล่าสุดก่อน
 
-      reversedValues.slice(startIndex, endIndex).forEach(row => {
+      filteredRecords.slice(startIndex, endIndex).forEach(row => {
         const tr = document.createElement('tr');
-        tr.classList.add('border-b', 'hover:bg-slate-100');
+        tr.className = 'hover:bg-slate-50/90 transition cursor-pointer';
 
-        // ดึงค่าจากคอลัมน์ 4, 12 และ 13
-        const col4 = row[4];
-        const col12 = row[12];
-        const col13 = row[13];
+        const col4 = String(row[4] || 'เข้างาน').trim();
+        const col12 = String(row[12] || '').trim();
+        const col13 = String(row[13] || '').trim();
 
-        // รวมข้อความในรูปแบบ "row4(row12 row13 น.)" หากมีข้อมูลในคอลัมน์ 12 และ 13
-        let statusText = col4;
-        if (col12 && col12.trim() !== "" && col13 && col13.toString().trim() !== "") {
-          statusText = `${col4}(${col12} ${col13} น.)`;
-        } else if (col12 && col12.trim() !== "") {
-          statusText = `${col4}(${col12})`;
-        } else if (col13 && col13.toString().trim() !== "") {
-          statusText = `${col4}(${col13} น.)`;
+        let statusDetail = '';
+        if (col12 && col13) {
+          statusDetail = `${col12} ${col13} น.`;
+        } else if (col12) {
+          statusDetail = col12;
+        } else if (col13) {
+          statusDetail = `${col13} น.`;
         }
 
-        // กำหนดสีสำหรับสถานะ "เข้างาน" (สีเขียว) และ "ออกงาน" (สีแดง)
-        let statusColor = 'gray';
-        let dotColor = 'gray';
-        if (col4 === 'เข้างาน') {
-          statusColor = 'green';
-          dotColor = 'green';
-        } else if (col4 === 'ออกงาน') {
-          statusColor = 'red';
-          dotColor = 'red';
-        }
+        const isLate = col12.includes('สาย');
+        const badgeClass = isLate
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-teal-50 text-teal-700 border-teal-200';
+        const dotClass = isLate ? 'bg-rose-500' : 'bg-teal-600';
 
-        // สร้างเซลล์สำหรับสถานะ โดยจัดข้อความให้อยู่กลาง
-        let td = document.createElement('td');
-        td.classList.add('py-2', 'px-4', 'whitespace-nowrap');
-        td.innerHTML = `
-          <span class="flex items-center justify-center border border-${statusColor}-500 rounded-full px-2 py-1 text-${statusColor}-500">
-            <span class="h-2 w-2 bg-${dotColor}-500 rounded-lg mr-2"></span>
-            ${statusText}
-          </span>
+        const formattedDate = smartFormatDate(row[6]);
+        const formattedTime = smartFormatTime(row[7]);
+        const noteText = row[5] ? String(row[5]).trim() : '-';
+
+        tr.innerHTML = `
+          <td class="py-3 px-3 align-middle">
+            <div class="inline-flex items-center border ${badgeClass} rounded-full px-2.5 py-1 text-[11px] font-heading font-medium">
+              <span class="w-1.5 h-1.5 rounded-full ${dotClass} mr-1.5 shrink-0"></span>
+              <span>${col4}</span>
+            </div>
+            ${statusDetail ? `<div class="text-[10px] mt-1 pl-1 font-medium ${isLate ? 'text-rose-600' : 'text-teal-700'}">${statusDetail}</div>` : ''}
+          </td>
+          <td class="py-3 px-2 text-center align-middle text-slate-600 max-w-[110px] truncate">
+            ${noteText}
+          </td>
+          <td class="py-3 px-3 text-right align-middle whitespace-nowrap">
+            <div class="font-medium text-slate-800">${formattedDate}</div>
+            <div class="text-[11px] text-slate-500 font-mono">${formattedTime}</div>
+          </td>
         `;
-        tr.appendChild(td);
 
-        // เซลล์สำหรับหมายเหตุ (จัดข้อความให้อยู่กลาง)
-        td = document.createElement('td');
-        td.classList.add('py-2', 'px-4', 'whitespace-nowrap', 'text-center');
-        td.textContent = row[5];
-        tr.appendChild(td);
-
-        // เซลล์สำหรับวันที่และเวลา (จัดข้อความให้อยู่กลาง)
-        td = document.createElement('td');
-        td.classList.add('py-2', 'px-4', 'whitespace-nowrap', 'text-center');
-        td.innerHTML = `
-          <div>${formatDate(row[6])}</div>
-          <div class="text-gray-500 text-sm">${formatTime(row[7])}</div>
-        `;
-        tr.appendChild(td);
-
+        // กดที่แถวเพื่อดูรายละเอียดเต็ม (รูปภาพ / ที่อยู่ / หมายเหตุ)
+        tr.addEventListener('click', () => showRecordDetail(row, formattedDate, formattedTime, statusDetail, isLate));
         table.appendChild(tr);
       });
 
-      updatePaginationControls(values.length);
+      updatePaginationControls(filteredRecords.length);
     }
 
-    // ฟังก์ชันอัปเดตตัวควบคุมการแบ่งหน้า
+    // แสดงป๊อปอัปรายละเอียดการลงเวลาแต่ละรายการ
+    function showRecordDetail(row, dateStr, timeStr, statusDetail, isLate) {
+      const address = row[10] || 'ไม่ระบุข้อมูลที่อยู่';
+      const note = row[5] || '-';
+      const photoUrl = row[14] || ''; // กรณีคอลัมน์ O (index 14) เก็บ URL รูปถ่าย
+      const badgeColor = isLate ? '#BE123C' : '#0F766E';
+
+      Swal.fire({
+        title: `<span class="text-base font-heading text-[#0F294A]">รายละเอียดการลงเวลา</span>`,
+        html: `
+          <div class="text-left text-xs space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            ${photoUrl && String(photoUrl).startsWith('http') ? `<img src="${photoUrl}" class="w-full h-44 object-cover rounded-lg mb-2 border border-slate-200">` : ''}
+            <div class="flex justify-between">
+              <span class="text-slate-500">วันที่ / เวลา:</span>
+              <span class="font-semibold text-slate-800">${dateStr} (${timeStr})</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">สถานะ:</span>
+              <span class="font-bold" style="color:${badgeColor}">${row[4] || 'เข้างาน'} ${statusDetail ? `(${statusDetail})` : ''}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">หมายเหตุ:</span>
+              <span class="font-medium text-slate-700">${note}</span>
+            </div>
+            <div class="pt-1 border-t border-slate-200">
+              <span class="text-slate-500 block mb-0.5">สถานที่บันทึกพิกัด:</span>
+              <span class="text-slate-700 leading-relaxed">${address}</span>
+            </div>
+          </div>
+        `,
+        confirmButtonColor: '#0F294A',
+        confirmButtonText: 'ปิดหน้าต่าง'
+      });
+    }
+
     function updatePaginationControls(totalItems) {
       const totalPages = Math.ceil(totalItems / itemsPerPage);
       const paginationControls = document.getElementById('pagination-controls');
@@ -226,23 +436,14 @@
         pageButton.textContent = i;
         pageButton.addEventListener('click', () => {
           currentPage = i;
-          fetchData(document.getElementById('userId').value);
+          renderTable();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         });
-        pageButton.classList.add(
-          'py-1',
-          'px-3',
-          'm-1',
-          'border',
-          'rounded',
-          'text-sm',
-          'focus:outline-none',
-          'focus:ring-2',
-          'focus:ring-blue-500'
-        );
+
         if (i === currentPage) {
-          pageButton.classList.add('bg-black', 'text-white');
+          pageButton.className = 'w-8 h-8 rounded-lg bg-[#0F294A] text-white font-heading font-semibold text-xs shadow-2xs';
         } else {
-          pageButton.classList.add('bg-white', 'text-black');
+          pageButton.className = 'w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-heading text-xs';
         }
         paginationControls.appendChild(pageButton);
       }
