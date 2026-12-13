@@ -71,7 +71,7 @@
           </div>
         </div>
         <span class="text-[10px] font-heading bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-md font-medium">
-          บันทึกการลงเวลาปฏิบัติงาน
+          บันทึกการลงเวลา
         </span>
       </div>
 
@@ -123,7 +123,7 @@
         <table class="min-w-full divide-y divide-slate-200">
           <thead>
             <tr class="bg-[#0F294A] text-white text-[11px] font-heading tracking-wide">
-              <th class="py-3 px-3 text-left">สถานะการลงเวลา</th>
+              <th class="py-3 px-3 text-left">หลักฐาน / สถานะ</th>
               <th class="py-3 px-2 text-center">หมายเหตุ</th>
               <th class="py-3 px-3 text-right">วันที่ / เวลา</th>
             </tr>
@@ -145,7 +145,7 @@
     <div id="pagination-controls" class="mt-4 flex flex-wrap justify-center items-center gap-1.5"></div>
 
     <footer class="text-center mt-5 text-[11px] text-slate-400 font-heading">
-      แตะที่รายการเพื่อดูรายละเอียดสถานที่และหลักฐานการลงเวลา
+      แตะที่รายการเพื่อดูรูปถ่ายเซลฟี่และพิกัดสถานที่เช็คอิน
     </footer>
   </main>
 
@@ -153,9 +153,9 @@
   <script>
     const itemsPerPage = 10;
     let currentPage = 1;
-    let allUserRecords = [];     // เก็บข้อมูลทั้งหมดของผู้ใช้ (เรียงล่าสุดขึ้นก่อน)
-    let filteredRecords = [];    // เก็บข้อมูลหลังกรอง
-    let currentFilter = 'all';   // 'all' | 'ontime' | 'late'
+    let allUserRecords = [];
+    let filteredRecords = [];
+    let currentFilter = 'all';
 
     window.onload = function () {
       initializeLiff();
@@ -190,6 +190,21 @@
       if (uid) fetchData(uid);
     }
 
+    // แปลงลิงก์รูปภาพ Google Drive (รองรับทั้งรูปแบบ lh5 เก่า และ thumbnail ใหม่)
+    function normalizeDriveImageUrl(link) {
+      if (!link) return '';
+      const str = String(link).trim();
+      if (str.includes('lh5.googleusercontent.com/d/')) {
+        const id = str.split('lh5.googleusercontent.com/d/')[1].split(/[?&]/)[0];
+        return `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+      }
+      if (str.includes('drive.google.com/file/d/')) {
+        const id = str.split('drive.google.com/file/d/')[1].split('/')[0];
+        return `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+      }
+      return str;
+    }
+
     async function fetchData(userId) {
       const loadingEl = document.getElementById('loading');
       const tableEl = document.getElementById('data-table');
@@ -211,7 +226,6 @@
           document.getElementById('name-info').textContent = document.getElementById('displayName').value || 'ไม่พบประวัติ';
         }
 
-        // เรียงจากล่าสุดไปเก่าสุด
         allUserRecords = userRows.slice().reverse();
         updateSummaryStats(allUserRecords);
         applyFilters();
@@ -228,7 +242,6 @@
       }
     }
 
-    // คำนวณสถิติทั้งหมด / ตรงเวลา / มาสาย
     function updateSummaryStats(records) {
       let total = records.length;
       let lateCount = 0;
@@ -236,8 +249,7 @@
 
       records.forEach(row => {
         const statusCol = String(row[12] || '');
-        const isLate = statusCol.includes('สาย');
-        if (isLate) {
+        if (statusCol.includes('สาย')) {
           lateCount++;
         } else {
           onTimeCount++;
@@ -249,7 +261,6 @@
       document.getElementById('statLate').textContent = lateCount;
     }
 
-    // ตั้งค่าปุ่มตัวกรอง
     function setFilter(type) {
       currentFilter = type;
       ['all', 'ontime', 'late'].forEach(key => {
@@ -286,7 +297,6 @@
       renderTable();
     }
 
-    // แปลงวันที่ให้รองรับทั้ง dd/MM/yyyy และ ISO Date (แก้ปัญหา NaN/NaN/NaN)
     function smartFormatDate(val) {
       if (!val) return '-';
       const str = String(val).trim();
@@ -303,7 +313,6 @@
       return str;
     }
 
-    // แปลงเวลาให้รองรับทั้ง HH:mm และ ISO Date (แก้ปัญหา NaN:NaN)
     function smartFormatTime(val) {
       if (!val) return '-';
       const str = String(val).trim();
@@ -339,19 +348,18 @@
 
       filteredRecords.slice(startIndex, endIndex).forEach(row => {
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50/90 transition cursor-pointer';
+        tr.className = 'hover:bg-slate-50/90 active:bg-slate-100 transition cursor-pointer';
 
+        const photoUrl = normalizeDriveImageUrl(row[1]); // คอลัมน์ B: รูปภาพเช็คอิน
         const col4 = String(row[4] || 'เข้างาน').trim();
         const col12 = String(row[12] || '').trim();
         const col13 = String(row[13] || '').trim();
 
         let statusDetail = '';
-        if (col12 && col13) {
-          statusDetail = `${col12} ${col13} น.`;
+        if (col12 && col13 && String(col13) !== '0') {
+          statusDetail = `${col12} (${col13} นาที)`;
         } else if (col12) {
           statusDetail = col12;
-        } else if (col13) {
-          statusDetail = `${col13} น.`;
         }
 
         const isLate = col12.includes('สาย');
@@ -365,23 +373,32 @@
         const noteText = row[5] ? String(row[5]).trim() : '-';
 
         tr.innerHTML = `
-          <td class="py-3 px-3 align-middle">
-            <div class="inline-flex items-center border ${badgeClass} rounded-full px-2.5 py-1 text-[11px] font-heading font-medium">
-              <span class="w-1.5 h-1.5 rounded-full ${dotClass} mr-1.5 shrink-0"></span>
-              <span>${col4}</span>
+          <td class="py-2.5 px-3 align-middle">
+            <div class="flex items-center space-x-2.5">
+              <!-- รูปเซลฟี่ขนาดย่อม -->
+              <div class="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                ${photoUrl
+                  ? `<img src="${photoUrl}" alt="selfie" class="w-full h-full object-cover" onerror="this.style.display='none'">`
+                  : `<div class="w-full h-full flex items-center justify-center text-[10px] text-slate-400">ไม่มีรูป</div>`}
+              </div>
+              <div>
+                <div class="inline-flex items-center border ${badgeClass} rounded-full px-2 py-0.5 text-[11px] font-heading font-medium">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotClass} mr-1.5 shrink-0"></span>
+                  <span>${col4}</span>
+                </div>
+                ${statusDetail ? `<div class="text-[10px] mt-0.5 pl-0.5 font-medium ${isLate ? 'text-rose-600' : 'text-teal-700'}">${statusDetail}</div>` : ''}
+              </div>
             </div>
-            ${statusDetail ? `<div class="text-[10px] mt-1 pl-1 font-medium ${isLate ? 'text-rose-600' : 'text-teal-700'}">${statusDetail}</div>` : ''}
           </td>
-          <td class="py-3 px-2 text-center align-middle text-slate-600 max-w-[110px] truncate">
+          <td class="py-2.5 px-2 text-center align-middle text-slate-600 max-w-[95px] truncate">
             ${noteText}
           </td>
-          <td class="py-3 px-3 text-right align-middle whitespace-nowrap">
+          <td class="py-2.5 px-3 text-right align-middle whitespace-nowrap">
             <div class="font-medium text-slate-800">${formattedDate}</div>
             <div class="text-[11px] text-slate-500 font-mono">${formattedTime}</div>
           </td>
         `;
 
-        // กดที่แถวเพื่อดูรายละเอียดเต็ม (รูปภาพ / ที่อยู่ / หมายเหตุ)
         tr.addEventListener('click', () => showRecordDetail(row, formattedDate, formattedTime, statusDetail, isLate));
         table.appendChild(tr);
       });
@@ -389,34 +406,49 @@
       updatePaginationControls(filteredRecords.length);
     }
 
-    // แสดงป๊อปอัปรายละเอียดการลงเวลาแต่ละรายการ
+    // แสดงป๊อปอัปพร้อมรูปถ่ายเซลฟี่ตอนเช็คอิน และพิกัดแผนที่
     function showRecordDetail(row, dateStr, timeStr, statusDetail, isLate) {
-      const address = row[10] || 'ไม่ระบุข้อมูลที่อยู่';
-      const note = row[5] || '-';
-      const photoUrl = row[14] || ''; // กรณีคอลัมน์ O (index 14) เก็บ URL รูปถ่าย
+      const photoUrl = normalizeDriveImageUrl(row[1]); // คอลัมน์ B: รูปภาพ
+      const address = row[8] || 'ไม่ระบุข้อมูลที่อยู่';      // คอลัมน์ I: สถานที่
+      const lat = row[9];                                // คอลัมน์ J: Latitude/Longitude
+      const lng = row[10];                               // คอลัมน์ K: Longitude/Latitude
+      const note = row[5] || '-';                        // คอลัมน์ F: หมายเหตุ
       const badgeColor = isLate ? '#BE123C' : '#0F766E';
 
+      const mapsLink = (lat && lng) ? `https://www.google.com/maps?q=${lat},${lng}` : '';
+
       Swal.fire({
-        title: `<span class="text-base font-heading text-[#0F294A]">รายละเอียดการลงเวลา</span>`,
+        title: `<span class="text-base font-heading text-[#0F294A]">หลักฐานการลงเวลาปฏิบัติงาน</span>`,
         html: `
           <div class="text-left text-xs space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            ${photoUrl && String(photoUrl).startsWith('http') ? `<img src="${photoUrl}" class="w-full h-44 object-cover rounded-lg mb-2 border border-slate-200">` : ''}
+            ${photoUrl ? `
+              <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-900 mb-2 shadow-2xs">
+                <img src="${photoUrl}" alt="ภาพถ่ายยืนยันตัวตน" class="w-full max-h-64 object-contain mx-auto"
+                  onerror="this.parentElement.innerHTML='<div class=\\'py-8 text-center text-slate-400\\'>ไม่สามารถโหลดรูปภาพได้</div>'">
+              </div>` : ''}
             <div class="flex justify-between">
               <span class="text-slate-500">วันที่ / เวลา:</span>
               <span class="font-semibold text-slate-800">${dateStr} (${timeStr})</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500">สถานะ:</span>
-              <span class="font-bold" style="color:${badgeColor}">${row[4] || 'เข้างาน'} ${statusDetail ? `(${statusDetail})` : ''}</span>
+              <span class="font-bold" style="color:${badgeColor}">${row[4] || 'เข้างาน'} ${statusDetail ? `• ${statusDetail}` : ''}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500">หมายเหตุ:</span>
               <span class="font-medium text-slate-700">${note}</span>
             </div>
-            <div class="pt-1 border-t border-slate-200">
+            <div class="pt-1.5 border-t border-slate-200">
               <span class="text-slate-500 block mb-0.5">สถานที่บันทึกพิกัด:</span>
               <span class="text-slate-700 leading-relaxed">${address}</span>
             </div>
+            ${mapsLink ? `
+              <div class="pt-1">
+                <a href="${mapsLink}" target="_blank"
+                  class="block w-full text-center py-2 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-heading font-medium text-xs transition">
+                  📍 เปิดดูพิกัดบน Google Maps
+                </a>
+              </div>` : ''}
           </div>
         `,
         confirmButtonColor: '#0F294A',
