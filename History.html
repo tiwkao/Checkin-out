@@ -8,10 +8,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
+  <!-- html2pdf.js สำหรับส่งออกรายงาน PDF ภาษาไทยที่คมชัด -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <!-- Google Fonts: Prompt & Sarabun -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Sarabun', sans-serif;
@@ -43,12 +45,24 @@
             <h1 class="text-base font-semibold tracking-wide text-white">ประวัติการลงเวลาปฏิบัติงาน</h1>
           </div>
         </div>
-        <button type="button" onclick="refreshData()" title="รีเฟรชข้อมูล"
-          class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-teal-200 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
+        <div class="flex items-center space-x-1.5">
+          <!-- ปุ่ม Export PDF ส่งอาจารย์ -->
+          <button type="button" onclick="exportToPDF()" id="exportPdfBtn"
+            class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#091E3A] font-heading font-semibold text-xs shadow-sm flex items-center space-x-1 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>PDF</span>
+          </button>
+
+          <!-- ปุ่มรีเฟรช -->
+          <button type="button" onclick="refreshData()" title="รีเฟรชข้อมูล"
+            class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-teal-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -62,17 +76,23 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 mb-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl bg-[#0F294A] text-white flex items-center justify-center font-heading font-bold text-sm shadow-2xs">
-            นศพ.
+          <!-- รูปโปรไฟล์นักศึกษาจากชีตสมาชิก -->
+          <div class="w-12 h-12 rounded-xl overflow-hidden bg-[#0F294A] border border-slate-200 text-white flex items-center justify-center font-heading font-bold text-sm shadow-2xs shrink-0">
+            <img id="studentAvatar" src="" alt="Profile" class="w-full h-full object-cover hidden">
+            <span id="studentAvatarFallback">นศพ.</span>
           </div>
           <div>
             <p id="name-info" class="text-sm font-heading font-semibold text-[#0F294A]">กำลังโหลดข้อมูล...</p>
-            <p class="text-xs text-slate-500">รหัสนักศึกษา: <span id="employee-id-info" class="font-mono font-medium text-slate-700">-</span></p>
+            <p class="text-xs text-slate-500">รหัส: <span id="employee-id-info" class="font-mono font-medium text-slate-700">-</span> • ชั้นปี: <span id="year-info" class="font-medium text-slate-700">-</span></p>
           </div>
         </div>
-        <span class="text-[10px] font-heading bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-md font-medium">
-          บันทึกการลงเวลา
-        </span>
+        <button type="button" onclick="exportToPDF()"
+          class="text-[11px] font-heading bg-[#0F294A] hover:bg-[#173B69] text-white px-2.5 py-1.5 rounded-lg font-medium shadow-2xs flex items-center space-x-1 transition shrink-0">
+          <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>ส่งออก PDF</span>
+        </button>
       </div>
 
       <!-- สถิติสรุป 3 ช่อง -->
@@ -157,6 +177,16 @@
     let filteredRecords = [];
     let currentFilter = 'all';
 
+    // เก็บข้อมูลโปรไฟล์นักศึกษาจากชีตสมาชิก
+    let studentProfile = {
+      name: '',
+      studentId: '',
+      yearGroup: '',
+      photoUrl: '',
+      scheduleWeekday: '07:00',
+      scheduleWeekend: '08:30'
+    };
+
     window.onload = function () {
       initializeLiff();
     };
@@ -179,7 +209,10 @@
         const profile = await liff.getProfile();
         document.getElementById('userId').value = profile.userId;
         document.getElementById('displayName').value = profile.displayName;
-        await fetchData(profile.userId);
+        await Promise.all([
+          fetchMemberProfile(profile.userId),
+          fetchData(profile.userId)
+        ]);
       } catch (error) {
         console.error('Error getting profile data:', error);
       }
@@ -187,22 +220,65 @@
 
     function refreshData() {
       const uid = document.getElementById('userId').value;
-      if (uid) fetchData(uid);
+      if (uid) {
+        fetchMemberProfile(uid);
+        fetchData(uid);
+      }
     }
 
-    // แปลงลิงก์รูปภาพ Google Drive (รองรับทั้งรูปแบบ lh5 เก่า และ thumbnail ใหม่)
-    function normalizeDriveImageUrl(link) {
+    // แปลงลิงก์รูปภาพ Google Drive
+    function normalizeDriveImageUrl(link, size = 'w800') {
       if (!link) return '';
       const str = String(link).trim();
       if (str.includes('lh5.googleusercontent.com/d/')) {
         const id = str.split('lh5.googleusercontent.com/d/')[1].split(/[?&]/)[0];
-        return `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+        return `https://drive.google.com/thumbnail?id=${id}&sz=${size}`;
       }
       if (str.includes('drive.google.com/file/d/')) {
         const id = str.split('drive.google.com/file/d/')[1].split('/')[0];
-        return `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+        return `https://drive.google.com/thumbnail?id=${id}&sz=${size}`;
+      }
+      if (str.includes('drive.google.com/thumbnail?id=')) {
+        const id = str.split('id=')[1].split('&')[0];
+        return `https://drive.google.com/thumbnail?id=${id}&sz=${size}`;
       }
       return str;
+    }
+
+    // ดึงข้อมูลและรูปโปรไฟล์จากชีต "สมาชิก"
+    async function fetchMemberProfile(userId) {
+      try {
+        const response = await fetch(`${WEB_APP_MEMBER_URL}`, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'fetchData', userId: userId })
+        });
+        const members = await response.json();
+        const found = members.find(row => String(row[1]).trim() === String(userId).trim());
+        if (found) {
+          studentProfile.name = found[2] || '';
+          studentProfile.studentId = found[3] || '';
+          studentProfile.yearGroup = found[4] || '';
+          studentProfile.photoUrl = normalizeDriveImageUrl(found[5], 'w500');
+          studentProfile.scheduleWeekday = found[7] || '07:00';
+          studentProfile.scheduleWeekend = found[8] || '08:30';
+
+          if (studentProfile.name) document.getElementById('name-info').textContent = studentProfile.name;
+          if (studentProfile.studentId) document.getElementById('employee-id-info').textContent = studentProfile.studentId;
+          if (studentProfile.yearGroup) document.getElementById('year-info').textContent = studentProfile.yearGroup;
+
+          if (studentProfile.photoUrl) {
+            const avatarImg = document.getElementById('studentAvatar');
+            const fallback = document.getElementById('studentAvatarFallback');
+            avatarImg.src = studentProfile.photoUrl;
+            avatarImg.onload = () => {
+              avatarImg.classList.remove('hidden');
+              fallback.classList.add('hidden');
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load member profile:', err);
+      }
     }
 
     async function fetchData(userId) {
@@ -220,9 +296,15 @@
 
         if (userRows.length > 0) {
           const lastRow = userRows[userRows.length - 1];
-          document.getElementById('name-info').textContent = lastRow[2] || '-';
-          document.getElementById('employee-id-info').textContent = lastRow[3] || '-';
-        } else {
+          if (!studentProfile.name) {
+            studentProfile.name = lastRow[2] || '-';
+            document.getElementById('name-info').textContent = studentProfile.name;
+          }
+          if (!studentProfile.studentId) {
+            studentProfile.studentId = lastRow[3] || '-';
+            document.getElementById('employee-id-info').textContent = studentProfile.studentId;
+          }
+        } else if (!studentProfile.name) {
           document.getElementById('name-info').textContent = document.getElementById('displayName').value || 'ไม่พบประวัติ';
         }
 
@@ -350,7 +432,7 @@
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/90 active:bg-slate-100 transition cursor-pointer';
 
-        const photoUrl = normalizeDriveImageUrl(row[1]); // คอลัมน์ B: รูปภาพเช็คอิน
+        const photoUrl = normalizeDriveImageUrl(row[1], 'w300');
         const col4 = String(row[4] || 'เข้างาน').trim();
         const col12 = String(row[12] || '').trim();
         const col13 = String(row[13] || '').trim();
@@ -375,7 +457,6 @@
         tr.innerHTML = `
           <td class="py-2.5 px-3 align-middle">
             <div class="flex items-center space-x-2.5">
-              <!-- รูปเซลฟี่ขนาดย่อม -->
               <div class="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                 ${photoUrl
                   ? `<img src="${photoUrl}" alt="selfie" class="w-full h-full object-cover" onerror="this.style.display='none'">`
@@ -406,15 +487,13 @@
       updatePaginationControls(filteredRecords.length);
     }
 
-    // แสดงป๊อปอัปพร้อมรูปถ่ายเซลฟี่ตอนเช็คอิน และพิกัดแผนที่
     function showRecordDetail(row, dateStr, timeStr, statusDetail, isLate) {
-      const photoUrl = normalizeDriveImageUrl(row[1]); // คอลัมน์ B: รูปภาพ
-      const address = row[8] || 'ไม่ระบุข้อมูลที่อยู่';      // คอลัมน์ I: สถานที่
-      const lat = row[9];                                // คอลัมน์ J: Latitude/Longitude
-      const lng = row[10];                               // คอลัมน์ K: Longitude/Latitude
-      const note = row[5] || '-';                        // คอลัมน์ F: หมายเหตุ
+      const photoUrl = normalizeDriveImageUrl(row[1], 'w800');
+      const address = row[8] || 'ไม่ระบุข้อมูลที่อยู่';
+      const lat = row[9];
+      const lng = row[10];
+      const note = row[5] || '-';
       const badgeColor = isLate ? '#BE123C' : '#0F766E';
-
       const mapsLink = (lat && lng) ? `https://www.google.com/maps?q=${lat},${lng}` : '';
 
       Swal.fire({
@@ -478,6 +557,241 @@
           pageButton.className = 'w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-heading text-xs';
         }
         paginationControls.appendChild(pageButton);
+      }
+    }
+
+    // แปลงรูปภาพโปรไฟล์เป็น Base64 DataURL เพื่อให้ html2pdf ฝังลงในไฟล์ PDF ได้ 100%
+    async function imageUrlToDataUrl(url) {
+      if (!url) return '';
+      try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // =========================================================================
+    // สร้างและส่งออกรายงาน PDF ทางการสำหรับส่งอาจารย์แพทย์
+    // =========================================================================
+    async function exportToPDF() {
+      if (filteredRecords.length === 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ไม่มีข้อมูลสำหรับส่งออก',
+          text: 'ไม่พบรายการบันทึกการลงเวลาในตัวกรองปัจจุบัน',
+          confirmButtonColor: '#0F294A'
+        });
+        return;
+      }
+
+      Swal.fire({
+        title: 'กำลังจัดทำเอกสาร PDF...',
+        text: 'กำลังดึงรูปโปรไฟล์และจัดรูปแบบตารางส่งอาจารย์',
+        allowOutsideClick: false,
+        showConfirmButton: false,
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      try {
+        // แปลงรูปโปรไฟล์นักศึกษาเป็น Base64
+        const profileDataUrl = await imageUrlToDataUrl(studentProfile.photoUrl);
+
+        // คำนวณสถิติตามรายการที่ส่งออก
+        const total = filteredRecords.length;
+        const lateCount = filteredRecords.filter(r => String(r[12] || '').includes('สาย')).length;
+        const onTimeCount = total - lateCount;
+        const onTimePercent = total > 0 ? Math.round((onTimeCount / total) * 100) : 0;
+
+        // วันที่พิมพ์เอกสาร
+        const now = new Date();
+        const printDateStr = now.toLocaleDateString('th-TH', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        // สร้างแถวข้อมูลตารางทั้งหมด (เรียงตามรายการที่กรองอยู่)
+        const tableRowsHtml = filteredRecords.map((row, idx) => {
+          const dateStr = smartFormatDate(row[6]);
+          const timeStr = smartFormatTime(row[7]);
+          const typeStr = String(row[4] || 'เข้างาน').trim();
+          const statusStr = String(row[12] || 'ตรงเวลา').trim();
+          const minStr = String(row[13] || '').trim();
+          const noteStr = row[5] ? String(row[5]).trim() : '-';
+          const addrStr = row[8] ? String(row[8]).trim() : '-';
+          const isLate = statusStr.includes('สาย');
+
+          const statusDisplay = isLate && minStr && minStr !== '0'
+            ? `${statusStr} (${minStr} นาที)`
+            : statusStr;
+
+          const statusBadgeStyle = isLate
+            ? 'color:#BE123C; background:#FFE4E6; border:1px solid #FECDD3;'
+            : 'color:#0F766E; background:#CCFBF1; border:1px solid #99F6E4;';
+
+          const rowBg = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+
+          return `
+            <tr style="background:${rowBg}; page-break-inside:avoid;">
+              <td style="padding:7px 6px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#475569;">${idx + 1}</td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; font-weight:600; color:#0F172A; white-space:nowrap;">${dateStr}</td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#1E293B; white-space:nowrap;">${timeStr}</td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:11px; color:#0F294A;">${typeStr}</td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; text-align:center; font-size:10px; font-weight:700;">
+                <span style="display:inline-block; padding:2px 8px; border-radius:999px; ${statusBadgeStyle}">${statusDisplay}</span>
+              </td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; font-size:10.5px; color:#334155;">${noteStr}</td>
+              <td style="padding:7px 8px; border:1px solid #CBD5E1; font-size:9.5px; color:#475569; line-height:1.35;">${addrStr}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // สร้างเทมเพลตเอกสาร A4 ทางการ
+        const reportContainer = document.createElement('div');
+        reportContainer.style.width = '760px';
+        reportContainer.style.padding = '24px 28px';
+        reportContainer.style.backgroundColor = '#FFFFFF';
+        reportContainer.style.fontFamily = "'Sarabun', sans-serif";
+        reportContainer.style.color = '#0F172A';
+
+        reportContainer.innerHTML = `
+          <!-- หัวเอกสารทางการ -->
+          <div style="background:linear-gradient(135deg, #091E3A 0%, #133B6B 100%); color:#FFFFFF; padding:18px 22px; border-radius:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:10px; letter-spacing:1.2px; color:#5EEAD4; font-weight:700; text-transform:uppercase;">CLINICAL ATTENDANCE REPORT • MEDICAL EDUCATION</div>
+              <div style="font-size:19px; font-weight:700; margin-top:2px; font-family:'Prompt', sans-serif;">รายงานสรุปการลงเวลาปฏิบัติงานทางคลินิก</div>
+              <div style="font-size:11.5px; color:#CBD5E1; margin-top:2px;">เอกสารรับรองประวัติการเข้าปฏิบัติงานของนักศึกษาแพทย์ (เสนออาจารย์ผู้รับผิดชอบรายวิชา/หอผู้ป่วย)</div>
+            </div>
+            <div style="text-align:right; font-size:10.5px; color:#E2E8F0; border-left:1px solid rgba(255,255,255,0.2); padding-left:14px;">
+              <div>วันที่ออกรายงาน</div>
+              <div style="font-weight:700; color:#FDE68A; margin-top:2px;">${printDateStr} น.</div>
+            </div>
+          </div>
+
+          <!-- การ์ดข้อมูลนักศึกษา + รูปภาพโปรไฟล์ -->
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; padding:14px 18px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+              ${profileDataUrl
+                ? `<img src="${profileDataUrl}" style="width:76px; height:92px; object-fit:cover; border-radius:8px; border:2px solid #0F294A; background:#E2E8F0;">`
+                : `<div style="width:76px; height:92px; border-radius:8px; border:2px solid #0F294A; background:#0F294A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;">นศพ.</div>`
+              }
+              <div>
+                <div style="font-size:11px; color:#0D9488; font-weight:700; text-transform:uppercase;">ข้อมูลประจำตัวนักศึกษาแพทย์</div>
+                <div style="font-size:17px; font-weight:700; color:#0F294A; margin:2px 0 4px 0; font-family:'Prompt', sans-serif;">${studentProfile.name || '-'}</div>
+                <table style="font-size:12px; color:#334155; border-collapse:collapse;">
+                  <tr>
+                    <td style="padding:1px 14px 1px 0; color:#64748B;">รหัสนักศึกษา:</td>
+                    <td style="padding:1px 0; font-weight:700; color:#0F172A;">${studentProfile.studentId || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:1px 14px 1px 0; color:#64748B;">ชั้นปี / กลุ่มปฏิบัติงาน:</td>
+                    <td style="padding:1px 0; font-weight:700; color:#0F172A;">${studentProfile.yearGroup || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:1px 14px 1px 0; color:#64748B;">เกณฑ์เวลาเข้างาน:</td>
+                    <td style="padding:1px 0; color:#0F172A;">จ.-ศ. ไม่เกิน <strong>${studentProfile.scheduleWeekday} น.</strong> | ส.-อา. ไม่เกิน <strong>${studentProfile.scheduleWeekend} น.</strong></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            <!-- กล่องสรุปสถิติขวา -->
+            <div style="display:flex; flex-direction:column; gap:6px; min-width:165px; border-left:1px dashed #CBD5E1; padding-left:16px;">
+              <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; color:#475569;">ลงเวลาทั้งหมด</span>
+                <span style="font-size:14px; font-weight:700; color:#0F294A;">${total} ครั้ง</span>
+              </div>
+              <div style="background:#F0FDFA; border:1px solid #99F6E4; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; color:#0F766E;">ตรงเวลา (${onTimePercent}%)</span>
+                <span style="font-size:14px; font-weight:700; color:#0F766E;">${onTimeCount} ครั้ง</span>
+              </div>
+              <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; color:#BE123C;">มาสาย</span>
+                <span style="font-size:14px; font-weight:700; color:#BE123C;">${lateCount} ครั้ง</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- หัวข้อตาราง -->
+          <div style="font-size:13px; font-weight:700; color:#0F294A; margin-bottom:6px; font-family:'Prompt', sans-serif;">
+            รายละเอียดบันทึกการลงเวลาปฏิบัติงานรายวัน (${currentFilter === 'all' ? 'ทั้งหมด' : currentFilter === 'ontime' ? 'เฉพาะตรงเวลา' : 'เฉพาะมาสาย'})
+          </div>
+
+          <!-- ตารางรายการเช็คอิน -->
+          <table style="width:100%; border-collapse:collapse; margin-bottom:22px;">
+            <thead>
+              <tr style="background:#0F294A; color:#FFFFFF; font-size:11px; font-family:'Prompt', sans-serif;">
+                <th style="padding:8px 6px; border:1px solid #0F294A; width:36px;">ลำดับ</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A; width:78px;">วันที่</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A; width:65px;">เวลา</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A; width:105px;">รายการ</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A; width:105px;">สถานะ</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A; width:115px;">หมายเหตุ / วอร์ด</th>
+                <th style="padding:8px 8px; border:1px solid #0F294A;">สถานที่ยืนยันพิกัด GPS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+
+          <!-- ส่วนลงนามรับรองท้ายเอกสาร -->
+          <div style="display:flex; justify-content:space-between; margin-top:26px; page-break-inside:avoid; font-size:11.5px; color:#334155;">
+            <div style="width:45%; text-align:center;">
+              <div style="margin-bottom:28px;">ขอรับรองว่าข้อมูลการลงเวลาข้างต้นเป็นความจริง</div>
+              <div>ลงชื่อ ...................................................... ผู้บันทึก</div>
+              <div style="margin-top:4px; font-weight:700; color:#0F172A;">(${studentProfile.name || '....................................................'})</div>
+              <div style="font-size:10.5px; color:#64748B;">นักศึกษาแพทย์ รหัส ${studentProfile.studentId || '-'}</div>
+            </div>
+            <div style="width:45%; text-align:center;">
+              <div style="margin-bottom:28px;">ตรวจรับรองการปฏิบัติงานทางคลินิก</div>
+              <div>ลงชื่อ ...................................................... อาจารย์แพทย์</div>
+              <div style="margin-top:4px;">(............................................................)</div>
+              <div style="font-size:10.5px; color:#64748B;">วันที่ ......... / ................. / .............</div>
+            </div>
+          </div>
+        `;
+
+        const safeName = (studentProfile.name || 'นักศึกษาแพทย์').replace(/\s+/g, '_');
+        const fileDate = now.toISOString().slice(0, 10);
+        const filename = `รายงานลงเวลาปฏิบัติงาน_${safeName}_${fileDate}.pdf`;
+
+        const opt = {
+          margin: [8, 6, 8, 6],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+
+        await html2pdf().set(opt).from(reportContainer).save();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'ส่งออกรายงาน PDF สำเร็จ',
+          text: `บันทึกไฟล์ "${filename}" เรียบร้อยแล้ว`,
+          confirmButtonColor: '#0D9488',
+          confirmButtonText: 'ตกลง'
+        });
+
+      } catch (err) {
+        console.error('Export PDF Error:', err);
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาดในการสร้าง PDF',
+          text: 'กรุณาลองใหม่อีกครั้ง หรือเปิดลิงก์ในเบราว์เซอร์ภายนอก',
+          confirmButtonColor: '#0F294A'
+        });
       }
     }
   </script>
