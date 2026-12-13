@@ -5,148 +5,284 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>บันทึกการเข้าเรียน</title>
+  <title>ระบบลงเวลาปฏิบัติงานคลินิก | นักศึกษาแพทย์</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
+  <!-- Google Fonts: Prompt & Sarabun สำหรับงานวิชาการและการแพทย์ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-heading, #time, button {
+      font-family: 'Prompt', sans-serif;
+    }
+    .medical-gradient {
+      background: linear-gradient(135deg, #091E3A 0%, #133B6B 60%, #0F5257 100%);
+    }
+  </style>
 </head>
 
-<body class="bg-white h-screen">
-  <div class="max-w-md mx-auto p-6">
-    <!-- ส่วนแสดงวันและเวลา -->
-    <div class="bg-slate-800 border rounded-lg text-white text-center mb-4 py-8 px-4">
-      <div class="daytime">
-        <div id="date"></div>
-        <div class="text-5xl font-bold" id="time"></div>
+<body class="min-h-screen antialiased pb-8">
+  <!-- Top Institutional Header -->
+  <header class="medical-gradient text-white pt-6 pb-12 px-5 shadow-md relative overflow-hidden">
+    <div class="max-w-md mx-auto relative z-10">
+      <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+        <div class="flex items-center space-x-2.5">
+          <!-- Medical Cross & Shield Icon -->
+          <div class="w-9 h-9 rounded-lg bg-white/10 border border-amber-400/50 flex items-center justify-center backdrop-blur-sm">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-teal-200 font-heading font-medium">Clinical Attendance System</p>
+            <h1 class="text-base font-semibold tracking-wide text-white">ระบบบันทึกเวลาปฏิบัติงานนักศึกษาแพทย์</h1>
+          </div>
+        </div>
+        <span class="text-[11px] bg-teal-500/20 border border-teal-300/30 text-teal-100 px-2.5 py-1 rounded-full font-heading">
+          2 รอบ/วัน
+        </span>
+      </div>
+
+      <!-- Digital Clock Card -->
+      <div class="text-center py-2">
+        <div id="date" class="text-xs text-slate-200 font-medium tracking-wide mb-1"></div>
+        <div id="time" class="text-5xl font-bold tracking-wider text-white tabular-nums drop-shadow-sm">00:00:00</div>
         <input type="date" id="todayInput" name="todayInput" class="hidden" />
         <input type="time" id="currentTime" name="currentTime" class="hidden" />
       </div>
     </div>
+  </header>
 
-    <!-- Step 1: ข้อมูลนักศึกษา -->
-    <div id="step1">
-      <div class="relative bg-slate-100 p-4 rounded-lg">
+  <!-- Main Container -->
+  <main class="max-w-md mx-auto px-4 -mt-7 relative z-20">
+    <!-- Countdown Warning Banner (แสดงทันทีหลังกดถ่ายรูป) -->
+    <div id="countdownBanner" class="hidden bg-rose-700 border border-rose-500 text-white text-center py-2.5 px-4 rounded-xl mb-3 shadow-lg flex items-center justify-center space-x-2">
+      <svg class="w-4 h-4 animate-spin text-amber-300" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+      </svg>
+      <span class="text-xs font-heading font-medium">กรุณายืนยันพิกัดและส่งข้อมูลภายใน <strong id="countdownText" class="text-base text-amber-300 font-bold underline">60</strong> วินาที</span>
+    </div>
+
+    <!-- Step Progress Indicator -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 p-3.5 mb-4">
+      <div class="flex items-center justify-between text-xs font-heading">
+        <div id="stepIndicator1" class="flex items-center space-x-1.5 text-[#0F294A] font-semibold">
+          <span class="w-6 h-6 rounded-full bg-[#0F294A] text-white flex items-center justify-center text-[11px]">1</span>
+          <span>ข้อมูลนักศึกษา</span>
+        </div>
+        <div class="h-[1px] flex-1 bg-slate-200 mx-2"></div>
+        <div id="stepIndicator2" class="flex items-center space-x-1.5 text-slate-400 font-medium">
+          <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[11px]">2</span>
+          <span>ยืนยันตัวตน</span>
+        </div>
+        <div class="h-[1px] flex-1 bg-slate-200 mx-2"></div>
+        <div id="stepIndicator3" class="flex items-center space-x-1.5 text-slate-400 font-medium">
+          <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[11px]">3</span>
+          <span>พิกัดสถานที่</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 1: ข้อมูลนักศึกษาแพทย์ -->
+    <section id="step1" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 class="text-sm font-semibold text-[#0F294A] flex items-center">
+          <span class="w-1.5 h-4 bg-teal-600 rounded-full mr-2"></span>
+          ข้อมูลประจำตัวนักศึกษาแพทย์
+        </h2>
+        <span class="text-[11px] text-slate-400">Medical Student ID</span>
+      </div>
+
+      <div class="relative space-y-4">
         <div id="loadingOverlay"
-          class="hidden absolute top-0 left-0 w-full h-full bg-white/80 flex items-center justify-center z-[1000] rounded-lg">
-          <div class="text-center text-gray-800 font-medium">กำลังค้นหารายชื่อ...</div>
+          class="hidden absolute inset-0 bg-white/90 backdrop-blur-[1px] flex flex-col items-center justify-center z-30 rounded-xl">
+          <div class="w-7 h-7 border-3 border-[#0F294A] border-t-transparent rounded-full animate-spin mb-2"></div>
+          <div class="text-xs text-[#0F294A] font-heading font-medium">กำลังตรวจสอบฐานข้อมูลนักศึกษา...</div>
         </div>
-        <div class="w-full p-2 space-y-6">
-          <div class="relative">
-            <label for="columnBData"
-              class="absolute -top-2 left-3 text-xs bg-slate-100 px-1 text-slate-800 font-semibold">ชื่อ-สกุล</label>
-            <input type="text" class="w-full px-4 py-3 text-sm bg-slate-100 border-2 border-slate-800 rounded-xl read-only:bg-slate-200 read-only:text-slate-600"
-              id="columnBData" name="columnBData" required />
+
+        <div>
+          <label for="columnBData" class="block text-xs font-heading font-medium text-slate-600 mb-1">ชื่อ - นามสกุล (นศพ.)</label>
+          <input type="text" id="columnBData" name="columnBData" placeholder="ระบุชื่อ-นามสกุล"
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0F294A] focus:bg-white read-only:bg-slate-100 read-only:text-slate-700 read-only:border-slate-200 font-medium" required />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="columnCData" class="block text-xs font-heading font-medium text-slate-600 mb-1">รหัสนักศึกษา</label>
+            <input type="text" id="columnCData" name="columnCData" placeholder="รหัสนักศึกษา"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0F294A] focus:bg-white read-only:bg-slate-100 read-only:text-slate-700 read-only:border-slate-200 font-medium" required />
+          </div>
+          <div>
+            <label for="columnDData" class="block text-xs font-heading font-medium text-slate-600 mb-1">ชั้นปี / กลุ่มปฏิบัติงาน</label>
+            <input type="text" id="columnDData" name="columnDData" placeholder="เช่น ปี 4 / วอร์ดอายุรศาสตร์"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0F294A] focus:bg-white read-only:bg-slate-100 read-only:text-slate-700 read-only:border-slate-200 font-medium" required />
           </div>
         </div>
-        <div class="w-full p-2 space-y-6">
-          <div class="relative">
-            <label for="columnCData"
-              class="absolute -top-2 left-3 text-xs bg-slate-100 px-1 text-slate-800 font-semibold">รหัสนักศึกษา</label>
-            <input type="text" class="w-full px-4 py-3 text-sm bg-slate-100 border-2 border-slate-800 rounded-xl read-only:bg-slate-200 read-only:text-slate-600"
-              id="columnCData" name="columnCData" required />
-          </div>
-        </div>
-        <div class="w-full p-2 space-y-6">
-          <div class="relative">
-            <label for="columnDData"
-              class="absolute -top-2 left-3 text-xs bg-slate-100 px-1 text-slate-800 font-semibold">ชั้นปี</label>
-            <input type="text" class="w-full px-4 py-3 text-sm bg-slate-100 border-2 border-slate-800 rounded-xl read-only:bg-slate-200 read-only:text-slate-600"
-              id="columnDData" name="columnDData" required />
-          </div>
-        </div>
+
         <input type="hidden" id="userId" name="userId" />
         <input type="hidden" id="columnAData" name="columnAData" />
-      </div>
 
-      <!-- สถานะเช็คอิน -->
-      <div class="my-6 space-y-4">
-        <div
-          class="w-full flex items-center bg-slate-800 text-white border border-gray-300 px-4 py-3 rounded-lg justify-center font-semibold">
-          <span class="w-3 h-3 rounded-full bg-green-500 mr-2 animate-pulse"></span>
-          เช็คอินเข้าเรียน (สูงสุดวันละ 2 ครั้ง)
-          <input type="radio" id="radio-three" name="switch-job" value="เข้างาน" class="hidden" checked />
-        </div>
-      </div>
-
-      <input type="hidden" id="jobInput" name="jobInput" value="เข้างาน" required />
-      <textarea class="w-full border border-gray-300 rounded-lg p-4 text-gray-700" placeholder="หมายเหตุ (ถ้ามี)" id="noteInput"></textarea>
-      <div class="bg-slate-800 text-white text-center rounded-lg my-4">
-        <button type="button" class="p-4 w-full font-semibold" onclick="nextStep()">ถัดไป</button>
-      </div>
-    </div>
-
-    <!-- Step 2: ถ่ายรูปยืนยันตัวตน (บังคับกล้องหน้าเท่านั้น) -->
-    <div id="step2" class="hidden text-center">
-      <div class="photo pb-4">
-        <p class="text-xs text-slate-500 mb-2">* ระบบบังคับใช้กล้องหน้าและบันทึกเวลาลงบนภาพอัตโนมัติ</p>
-        <center>
-          <video id="camera-preview" width="75%" height="auto" autoplay playsinline
-            poster="https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/No-Image-Placeholder.svg/330px-No-Image-Placeholder.svg.png"
-            class="rounded-lg shadow-md scale-x-[-1]"></video>
-        </center>
-        <center>
-          <img id="preview" width="75%" height="auto" alt="" class="rounded-lg shadow-md hidden" />
-        </center>
-        <div class="flex justify-center space-x-4 my-4 px-8">
-          <button type="button" class="w-full text-sm text-center py-3 px-4 rounded-lg bg-[#001D53] text-white font-semibold" id="start-camera-btn">
-            เปิดกล้องหน้า
-          </button>
-          <button type="button" class="w-full text-sm text-center py-3 px-4 rounded-lg bg-green-600 text-white font-semibold disabled:bg-gray-300"
-            id="capture-btn" disabled>
-            ถ่ายรูป
-          </button>
-        </div>
-      </div>
-      <div class="input-group py-4 flex justify-between space-x-4">
-        <button type="button" class="w-full text-center p-4 rounded-lg bg-gray-300 font-semibold" onclick="prevStep()">
-          กลับ
-        </button>
-        <button type="button" class="w-full text-center p-4 rounded-lg bg-slate-800 text-white font-semibold"
-          onclick="checkPictureAndNextStep()">
-          ถัดไป
-        </button>
-      </div>
-    </div>
-
-    <!-- Step 3: ยืนยันพิกัด GPS -->
-    <div id="step3" class="hidden text-center">
-      <div class="submit">
-        <div class="w-full mb-4 rounded-lg bg-slate-800 text-white">
-          <button type="button" onclick="getLocation()" class="w-full p-4 rounded-lg animate-pulse font-semibold">
-            📍 กดเพื่อยืนยันพิกัดของคุณ
-          </button>
-        </div>
-        <div id="locationInfo" name="locationInfo" class="bg-slate-50 p-4 rounded-lg border border-slate-200 max-w-sm mx-auto my-4 text-sm">
-          <div class="flex justify-between">
-            <p id="latitude" class="text-gray-700 font-medium pb-2">Latitude: -</p>
-            <p id="longitude" class="text-gray-700 font-medium pb-2">Longitude: -</p>
+        <!-- ประเภทการลงเวลา -->
+        <div class="pt-1">
+          <label class="block text-xs font-heading font-medium text-slate-600 mb-1.5">ประเภทการบันทึกเวลา</label>
+          <div class="w-full flex items-center justify-between bg-teal-50/70 border border-teal-600/30 text-[#0F294A] px-4 py-3 rounded-xl">
+            <div class="flex items-center space-x-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600 animate-pulse"></span>
+              <span class="text-sm font-heading font-semibold">ลงเวลาเข้าปฏิบัติงาน / เข้าเรียน</span>
+            </div>
+            <span class="text-[11px] font-heading font-medium text-teal-700 bg-teal-100 px-2 py-0.5 rounded">Check-in</span>
+            <input type="radio" id="radio-three" name="switch-job" value="เข้างาน" class="hidden" checked />
           </div>
-          <p id="fullAddress" class="text-gray-600 text-xs">กรุณากดปุ่มด้านบนเพื่อดึงตำแหน่ง</p>
         </div>
-        <input type="hidden" id="latitudeInput" name="latitudeInput" />
-        <input type="hidden" id="longitudeInput" name="longitudeInput" />
-        <input type="hidden" id="fullAddressInput" name="fullAddressInput" required />
+
+        <input type="hidden" id="jobInput" name="jobInput" value="เข้างาน" required />
+
+        <div>
+          <label for="noteInput" class="block text-xs font-heading font-medium text-slate-600 mb-1">หมายเหตุ / หอผู้ป่วย / รายวิชา (ถ้ามี)</label>
+          <textarea id="noteInput" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม เช่น Ward อายุรกรรมชาย, Round เช้า..."
+            class="w-full border border-slate-300 rounded-lg p-3 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-[#0F294A] text-slate-700"></textarea>
+        </div>
       </div>
-      <iframe id="mapIframe" class="p-2 rounded-lg shadow-md h-40 overflow-hidden" width="100%" height="240"
-        frameborder="0" style="border: 0" allowfullscreen="" aria-hidden="false" tabindex="0"></iframe>
-      <div class="input-group my-4 py-4 flex justify-between">
-        <button type="button" class="w-1/4 text-center p-4 m-2 rounded-lg bg-gray-300 font-semibold" onclick="prevStep()">
-          กลับ
+
+      <button type="button" onclick="nextStep()"
+        class="mt-5 w-full py-3.5 px-4 rounded-xl bg-[#0F294A] hover:bg-[#173B69] active:scale-[0.99] text-white font-heading font-medium text-sm shadow-sm transition flex items-center justify-center space-x-2">
+        <span>ดำเนินการต่อ : ถ่ายภาพยืนยันตัวตน</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </section>
+
+    <!-- STEP 2: ถ่ายรูปยืนยันตัวตน (บังคับกล้องหน้า + กรอบเล็งใบหน้า) -->
+    <section id="step2" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 text-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 text-left">
+        <h2 class="text-sm font-semibold text-[#0F294A] flex items-center">
+          <span class="w-1.5 h-4 bg-teal-600 rounded-full mr-2"></span>
+          บันทึกภาพถ่ายยืนยันตัวตน
+        </h2>
+        <span class="text-[11px] text-rose-600 font-heading font-medium">จำกัดเวลา 60 วินาที</span>
+      </div>
+
+      <p class="text-xs text-slate-500 mb-3 bg-slate-50 py-2 px-3 rounded-lg border border-slate-200/70">
+        กรุณาถอดหน้ากากอนามัยและให้เห็นใบหน้าชัดเจน ระบบจะประทับวันเวลาลงบนภาพอัตโนมัติ
+      </p>
+
+      <!-- กรอบแสดงกล้อง / ภาพถ่าย -->
+      <div class="relative mx-auto w-[78%] aspect-[3/4] bg-slate-900 rounded-xl overflow-hidden shadow-inner border-2 border-slate-200 flex items-center justify-center">
+        <video id="camera-preview" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+        <img id="preview" alt="ภาพถ่ายยืนยันตัวตน" class="w-full h-full object-cover hidden" />
+
+        <!-- เส้นไกด์กรอบใบหน้า -->
+        <div id="faceGuide" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div class="w-44 h-56 border-2 border-dashed border-teal-300/70 rounded-[50%]"></div>
+        </div>
+      </div>
+
+      <!-- ปุ่มควบคุมกล้อง -->
+      <div class="grid grid-cols-2 gap-3 my-4">
+        <button type="button" id="start-camera-btn"
+          class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F294A] border border-slate-300 font-heading font-medium text-xs flex items-center justify-center space-x-1.5 transition">
+          <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>เปิดกล้องหน้า</span>
         </button>
-        <button type="button" id="submitButton"
-          class="w-3/4 text-center p-4 m-2 rounded-lg bg-gray-400 text-white cursor-not-allowed font-semibold" onclick="submitForm()"
-          disabled>
-          บันทึกเช็คอิน
+
+        <button type="button" id="capture-btn" disabled
+          class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-heading font-medium text-xs flex items-center justify-center space-x-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>บันทึกภาพถ่าย</span>
         </button>
       </div>
-    </div>
-  </div>
+
+      <div class="flex space-x-3 pt-2 border-t border-slate-100">
+        <button type="button" onclick="prevStep()"
+          class="w-1/3 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-medium text-sm transition">
+          ย้อนกลับ
+        </button>
+        <button type="button" onclick="checkPictureAndNextStep()"
+          class="w-2/3 py-3 rounded-xl bg-[#0F294A] hover:bg-[#173B69] text-white font-heading font-medium text-sm shadow-sm transition">
+          ถัดไป : ยืนยันพิกัด
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 3: ยืนยันพิกัด GPS -->
+    <section id="step3" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 text-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4 text-left">
+        <h2 class="text-sm font-semibold text-[#0F294A] flex items-center">
+          <span class="w-1.5 h-4 bg-teal-600 rounded-full mr-2"></span>
+          ยืนยันพิกัดสถานที่ปฏิบัติงาน
+        </h2>
+        <span class="text-[11px] text-slate-400">GPS Verification</span>
+      </div>
+
+      <button type="button" onclick="getLocation()"
+        class="w-full py-3.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-heading font-medium text-sm shadow-sm flex items-center justify-center space-x-2 transition">
+        <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>กดเพื่อตรวจสอบพิกัดปัจจุบัน</span>
+      </button>
+
+      <!-- กล่องแสดงพิกัดและที่อยู่ -->
+      <div id="locationInfo" name="locationInfo" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 my-3.5 text-left">
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 border-b border-slate-200/80 pb-2 mb-2 font-mono">
+          <p id="latitude">Lat: -</p>
+          <p id="longitude">Long: -</p>
+        </div>
+        <p id="fullAddress" class="text-xs text-slate-700 leading-relaxed">ยังไม่ได้ระบุตำแหน่ง กรุณากดปุ่มด้านบนเพื่อยืนยันพิกัด</p>
+      </div>
+
+      <input type="hidden" id="latitudeInput" name="latitudeInput" />
+      <input type="hidden" id="longitudeInput" name="longitudeInput" />
+      <input type="hidden" id="fullAddressInput" name="fullAddressInput" required />
+
+      <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 h-36 mb-4">
+        <iframe id="mapIframe" class="w-full h-full" frameborder="0" style="border: 0" allowfullscreen="" aria-hidden="false" tabindex="0"></iframe>
+      </div>
+
+      <div class="flex space-x-3 pt-2 border-t border-slate-100">
+        <button type="button" onclick="prevStep()"
+          class="w-1/3 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-medium text-sm transition">
+          ย้อนกลับ
+        </button>
+        <button type="button" id="submitButton" onclick="submitForm()" disabled
+          class="w-2/3 py-3.5 rounded-xl bg-slate-300 text-white cursor-not-allowed font-heading font-medium text-sm shadow-sm transition">
+          ยืนยันบันทึกเวลา
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="text-center mt-5 text-[11px] text-slate-400 font-heading">
+      ระบบบันทึกเวลาปฏิบัติงานทางคลินิก • กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนยืนยัน
+    </footer>
+  </main>
 
   <script src="Config.js"></script>
   <script>
     const Latitude = 16.808153818478925;  // กำหนดพื้นที่
     const Longitude = 100.26419117954985; // กำหนดพื้นที่
     const Range = 6000000;                // ระยะเป็นเมตร (ปรับลดภายหลังทดสอบเสร็จ)
+
+    // ⏱️ ตั้งเวลาสูงสุดหลังถ่ายรูป (วินาที) หากไม่ปักหมุดและกดส่งภายในเวลานี้ จะรีเฟรชหน้าจอทันที
+    const PHOTO_EXPIRE_SECONDS = 60;
+    let photoDeadline = null;
+    let expireInterval = null;
+    let isSubmitting = false;
 
     const url = `${WEB_APP_URL}`;
     const columnBData = document.querySelector("#columnBData");
@@ -161,6 +297,56 @@
     const fullAddressInput = document.querySelector("#fullAddressInput");
     const userId = document.querySelector("#userId");
     const preview = document.getElementById("preview");
+
+    // ฟังก์ชันรีเฟรชหน้าจอเมื่อหมดเวลาหรือมีการพับจอค้างไว้
+    function forceResetPage(reasonText) {
+      if (isSubmitting) return;
+      clearInterval(expireInterval);
+      Swal.fire({
+        icon: "warning",
+        title: "หมดเวลาทำรายการ",
+        text: reasonText || "กรุณาบันทึกภาพถ่ายและยืนยันพิกัดใหม่อีกครั้ง",
+        confirmButtonColor: "#0F294A",
+        confirmButtonText: "เริ่มทำรายการใหม่",
+        allowOutsideClick: false,
+      }).then(() => {
+        window.location.reload();
+      });
+    }
+
+    // เริ่มนับถอยหลังทันทีหลังกดถ่ายรูป
+    function startPhotoExpirationTimer() {
+      clearInterval(expireInterval);
+      photoDeadline = Date.now() + PHOTO_EXPIRE_SECONDS * 1000;
+
+      const banner = document.getElementById("countdownBanner");
+      const countdownText = document.getElementById("countdownText");
+      banner.classList.remove("hidden");
+      countdownText.textContent = PHOTO_EXPIRE_SECONDS;
+
+      expireInterval = setInterval(() => {
+        if (isSubmitting) {
+          clearInterval(expireInterval);
+          return;
+        }
+        const remainingSeconds = Math.ceil((photoDeadline - Date.now()) / 1000);
+        if (remainingSeconds <= 0) {
+          countdownText.textContent = "0";
+          forceResetPage("คุณใช้เวลาเกิน " + PHOTO_EXPIRE_SECONDS + " วินาทีหลังถ่ายภาพ ระบบจะรีเฟรชหน้าจอใหม่");
+        } else {
+          countdownText.textContent = remainingSeconds;
+        }
+      }, 1000);
+    }
+
+    // ตรวจจับการพับหน้าจอ / สลับแอป / ล็อกหน้าจอ หลังถ่ายรูปไปแล้ว
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && photoDeadline !== null && !isSubmitting) {
+        if (Date.now() > photoDeadline) {
+          forceResetPage("ตรวจพบการพักหน้าจอเกินเวลาที่กำหนด กรุณาถ่ายภาพใหม่");
+        }
+      }
+    });
 
     window.onload = async function () {
       jobInput.value = "เข้างาน";
@@ -249,6 +435,7 @@
       const startCameraBtn = document.getElementById("start-camera-btn");
       const captureBtn = document.getElementById("capture-btn");
       const previewImage = document.getElementById("preview");
+      const faceGuide = document.getElementById("faceGuide");
       let stream;
 
       function startCamera() {
@@ -262,11 +449,17 @@
             video.srcObject = videoStream;
             captureBtn.disabled = false;
             video.style.display = "block";
+            faceGuide.style.display = "flex";
             previewImage.style.display = "none";
           })
           .catch(function (error) {
             console.error("Error accessing the camera: ", error);
-            Swal.fire("ไม่สามารถเปิดกล้องได้", "กรุณาอนุญาตการเข้าถึงกล้องหน้าในเบราว์เซอร์", "error");
+            Swal.fire({
+              icon: "error",
+              title: "ไม่สามารถเปิดกล้องได้",
+              text: "กรุณาอนุญาตการเข้าถึงกล้องหน้าในเบราว์เซอร์",
+              confirmButtonColor: "#0F294A"
+            });
           });
       }
 
@@ -281,8 +474,9 @@
         context.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
         context.restore();
 
-        const barHeight = Math.max(54, canvas.height * 0.13);
-        context.fillStyle = "rgba(0, 0, 0, 0.65)";
+        // แถบประทับเวลาโทน Navy Medical
+        const barHeight = Math.max(56, canvas.height * 0.13);
+        context.fillStyle = "rgba(9, 30, 58, 0.82)";
         context.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
         const fontSize = Math.max(13, Math.floor(canvas.width * 0.032));
@@ -292,16 +486,20 @@
         const stampTime = `${getFormattedDate()} ${document.getElementById("time").textContent}`;
         const stampName = `${columnBData.value} (${columnCData.value})`;
 
-        context.fillText(`📅 ${stampTime}`, 14, canvas.height - barHeight + fontSize + 6);
-        context.fillText(`👤 ${stampName}`, 14, canvas.height - 12);
+        context.fillText(`DATE/TIME: ${stampTime}`, 14, canvas.height - barHeight + fontSize + 6);
+        context.fillText(`MED-ID: ${stampName}`, 14, canvas.height - 12);
 
         previewImage.src = canvas.toDataURL("image/png");
         previewImage.style.display = "block";
         video.style.display = "none";
+        faceGuide.style.display = "none";
 
         if (stream) {
           stream.getTracks().forEach((track) => track.stop());
         }
+
+        // เริ่มนับถอยหลังทันทีที่ถ่ายรูปเสร็จ
+        startPhotoExpirationTimer();
       }
 
       startCameraBtn.addEventListener("click", startCamera);
@@ -310,12 +508,13 @@
 
     function checkPictureAndNextStep() {
       const capturedImage = preview.src;
-      if (!capturedImage || capturedImage.includes("No-Image-Placeholder") || preview.style.display === "none") {
+      if (!capturedImage || preview.style.display === "none") {
         Swal.fire({
-          title: "แจ้งเตือน!",
-          text: "กรุณาเปิดกล้องและถ่ายรูปยืนยันตัวตนก่อนไปขั้นตอนถัดไป",
+          title: "ยังไม่ได้บันทึกภาพถ่าย",
+          text: "กรุณาเปิดกล้องหน้าและบันทึกภาพถ่ายยืนยันตัวตนก่อนดำเนินการต่อ",
           icon: "warning",
-          confirmButtonText: "OK",
+          confirmButtonColor: "#0F294A",
+          confirmButtonText: "ตกลง",
         });
       } else {
         nextStep();
@@ -325,26 +524,37 @@
     function submitForm() {
       if (!columnBData.value || !columnCData.value || !latitudeInput.value || !longitudeInput.value) {
         Swal.fire({
-          title: "แจ้งเตือน!",
-          text: "กรุณากรอกข้อมูลและยืนยันพิกัดให้ครบถ้วน",
+          title: "ข้อมูลไม่ครบถ้วน",
+          text: "กรุณาระบุข้อมูลนักศึกษาและยืนยันพิกัด GPS ให้ครบถ้วน",
           icon: "warning",
-          confirmButtonText: "OK",
+          confirmButtonColor: "#0F294A",
+          confirmButtonText: "ตกลง",
         });
         return;
       }
 
+      if (photoDeadline && Date.now() > photoDeadline) {
+        forceResetPage("หมดเวลาทำรายการ กรุณาถ่ายภาพใหม่");
+        return;
+      }
+
       Swal.fire({
-        title: "ยืนยันการเช็คอิน",
-        text: "คุณต้องการบันทึกเวลาเข้าเรียนใช่หรือไม่?",
+        title: "ยืนยันการลงเวลาปฏิบัติงาน",
+        text: "ตรวจสอบข้อมูลและพิกัดเรียบร้อยแล้ว ต้องการบันทึกข้อมูลหรือไม่?",
         icon: "question",
         showCancelButton: true,
-        confirmButtonText: "ยืนยัน",
+        confirmButtonColor: "#0F294A",
+        cancelButtonColor: "#64748B",
+        confirmButtonText: "ยืนยันบันทึก",
         cancelButtonText: "ยกเลิก",
       }).then((result) => {
         if (result.isConfirmed) {
+          isSubmitting = true;
+          clearInterval(expireInterval);
           document.getElementById("submitButton").disabled = true;
+
           Swal.fire({
-            title: "กำลังบันทึกข้อมูล",
+            title: "กำลังบันทึกข้อมูลเข้าระบบ",
             text: "กรุณารอสักครู่...",
             showConfirmButton: false,
             allowOutsideClick: false,
@@ -374,10 +584,13 @@
               Swal.close();
               if (data.status === "duplicate") {
                 Swal.fire({
-                  title: "ครบกำหนดเช็คอินวันนี้!",
+                  title: "ครบกำหนดการลงเวลาวันนี้",
                   text: data.message,
                   icon: "warning",
+                  confirmButtonColor: "#0F294A",
                   confirmButtonText: "รับทราบ",
+                }).then(() => {
+                  window.location.reload();
                 });
                 return;
               }
@@ -385,21 +598,24 @@
                 throw new Error(data.message || "Unknown error");
               }
               Swal.fire({
-                title: `เช็คอินครั้งที่ ${data.round} สำเร็จ!`,
-                text: `บันทึกเวลา ${data.time} น. (${data.workStatus})`,
+                title: `บันทึกเวลาครั้งที่ ${data.round} สำเร็จ`,
+                text: `เวลาบันทึก ${data.time} น. (${data.workStatus})`,
                 icon: "success",
-                confirmButtonText: "ปิด",
+                confirmButtonColor: "#0D9488",
+                confirmButtonText: "เสร็จสิ้น",
               }).then(() => {
                 sendFlexMessage(data.fileUrl, data.mapsLink, data.time, data.workStatus, data.minutes, data.formattedDate, data.round);
               });
             })
             .catch((error) => {
+              isSubmitting = false;
               Swal.close();
               Swal.fire({
-                title: "เกิดข้อผิดพลาด!",
+                title: "เกิดข้อผิดพลาด",
                 text: "ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง",
                 icon: "error",
-                confirmButtonText: "OK",
+                confirmButtonColor: "#0F294A",
+                confirmButtonText: "ตกลง",
               }).then(() => {
                 document.getElementById("submitButton").disabled = false;
               });
@@ -410,13 +626,13 @@
     }
 
     function flexRow(label, value, color, size) {
-      color = color || "#000000";
+      color = color || "#0F172A";
       size = size || "sm";
       return {
         type: "box",
         layout: "baseline",
         contents: [
-          { type: "text", text: label, weight: "bold", size: "sm", flex: 2, color: "#334155" },
+          { type: "text", text: label, weight: "bold", size: "xs", flex: 2, color: "#475569" },
           { type: "text", text: value || "-", size: size, color: color, align: "end", flex: 3, wrap: true },
         ],
       };
@@ -424,10 +640,10 @@
 
     async function sendFlexMessage(imageUrl, mapsLink, serverTime, workStatus, minutes, serverDate, round) {
       const isLate = workStatus === "สาย";
-      const badgeColor = isLate ? "#EF2F14" : "#0D9608";
-      const badgeBg = isLate ? "#FDEDEC" : "#E7F8E9";
+      const badgeColor = isLate ? "#BE123C" : "#0F766E";
+      const badgeBg = isLate ? "#FFE4E6" : "#CCFBF1";
       const statusLabel = isLate ? `สาย (${minutes} นาที)` : "ตรงเวลา";
-      const roundTitle = `เช็คอินครั้งที่ ${round || 1}`;
+      const roundTitle = `ลงเวลาปฏิบัติงาน (ครั้งที่ ${round || 1})`;
 
       const flexMessage = {
         type: "flex",
@@ -451,22 +667,24 @@
               {
                 type: "box",
                 layout: "horizontal",
+                alignItems: "center",
                 contents: [
                   {
                     type: "text",
                     text: roundTitle,
                     weight: "bold",
-                    size: "lg",
-                    color: "#1E293B",
+                    size: "md",
+                    color: "#0F294A",
+                    flex: 3,
                   },
                   {
                     type: "box",
                     layout: "vertical",
                     backgroundColor: badgeBg,
                     cornerRadius: "20px",
-                    paddingAll: "6px",
-                    paddingStart: "12px",
-                    paddingEnd: "12px",
+                    paddingAll: "5px",
+                    paddingStart: "10px",
+                    paddingEnd: "10px",
                     contents: [
                       {
                         type: "text",
@@ -487,9 +705,9 @@
                 margin: "md",
                 spacing: "sm",
                 contents: [
-                  flexRow("👤 ชื่อ", columnBData.value),
-                  flexRow("🆔 รหัสนักศึกษา", columnCData.value),
-                  flexRow("🎓 ชั้นปี", columnDData.value),
+                  flexRow("ชื่อ-สกุล", columnBData.value),
+                  flexRow("รหัสนักศึกษา", columnCData.value),
+                  flexRow("ชั้นปี/กลุ่ม", columnDData.value),
                 ],
               },
               { type: "separator", margin: "md" },
@@ -499,8 +717,8 @@
                 margin: "md",
                 spacing: "sm",
                 contents: [
-                  flexRow("📅 วันที่", serverDate || getFormattedDate()),
-                  flexRow("🕒 เวลา", `${serverTime} น.`, badgeColor, "xl"),
+                  flexRow("วันที่", serverDate || getFormattedDate()),
+                  flexRow("เวลาบันทึก", `${serverTime} น.`, badgeColor, "lg"),
                 ],
               },
               { type: "separator", margin: "md" },
@@ -512,16 +730,16 @@
                 contents: [
                   {
                     type: "text",
-                    text: "📍 สถานที่",
+                    text: "สถานที่ปฏิบัติงาน",
                     weight: "bold",
-                    size: "sm",
-                    color: "#1E293B",
+                    size: "xs",
+                    color: "#0F294A",
                   },
                   {
                     type: "text",
                     text: fullAddressInput.value || "บันทึกพิกัด GPS เรียบร้อยแล้ว",
                     wrap: true,
-                    size: "sm",
+                    size: "xs",
                     color: "#64748B",
                   },
                 ],
@@ -537,11 +755,11 @@
               {
                 type: "button",
                 style: "primary",
-                color: "#1E293B",
+                color: "#0F294A",
                 height: "sm",
                 action: {
                   type: "uri",
-                  label: "🗺️ ดูตำแหน่งบนแผนที่",
+                  label: "ตรวจสอบพิกัดบนแผนที่",
                   uri: mapsLink,
                 },
               },
@@ -630,14 +848,14 @@
           message = "เกิดข้อผิดพลาดที่ไม่รู้จัก";
           break;
       }
-      Swal.fire("เกิดข้อผิดพลาด", message, "error");
+      Swal.fire({ icon: "error", title: "เกิดข้อผิดพลาด", text: message, confirmButtonColor: "#0F294A" });
     }
 
     function displayLocation(position) {
       const latitude = position.coords.latitude;
       const longitude = position.coords.longitude;
-      document.getElementById("latitude").innerText = `Latitude: ${latitude.toFixed(6)}`;
-      document.getElementById("longitude").innerText = `Longitude: ${longitude.toFixed(6)}`;
+      document.getElementById("latitude").innerText = `Lat: ${latitude.toFixed(6)}`;
+      document.getElementById("longitude").innerText = `Long: ${longitude.toFixed(6)}`;
       latitudeInput.value = latitude;
       longitudeInput.value = longitude;
 
@@ -647,24 +865,25 @@
       if (distance > Range) {
         Swal.fire({
           icon: "error",
-          title: "คุณอยู่นอกพื้นที่!",
-          text: `ระยะห่างจากจุดที่กำหนด: ${distance.toFixed(0)} เมตร ไม่สามารถเช็คอินได้`,
+          title: "อยู่นอกพื้นที่ปฏิบัติงาน",
+          text: `ระยะห่างจากจุดที่กำหนด ${distance.toFixed(0)} เมตร ไม่สามารถบันทึกเวลาได้`,
+          confirmButtonColor: "#0F294A",
           confirmButtonText: "รับทราบ",
         });
         submitButton.disabled = true;
-        submitButton.classList.add("bg-gray-400", "cursor-not-allowed");
-        submitButton.classList.remove("bg-slate-800");
+        submitButton.classList.add("bg-slate-300", "cursor-not-allowed");
+        submitButton.classList.remove("bg-[#0F294A]", "hover:bg-[#173B69]");
       } else {
         Swal.fire({
           icon: "success",
-          title: "ตำแหน่งถูกต้อง!",
-          text: `คุณอยู่ในพื้นที่ที่กำหนด (ระยะห่าง ${distance.toFixed(0)} เมตร)`,
-          timer: 2000,
+          title: "ยืนยันพิกัดสำเร็จ",
+          text: `อยู่ในพื้นที่ที่กำหนด (ระยะห่าง ${distance.toFixed(0)} เมตร)`,
+          timer: 1800,
           showConfirmButton: false,
         });
         submitButton.disabled = false;
-        submitButton.classList.remove("bg-gray-400", "cursor-not-allowed");
-        submitButton.classList.add("bg-slate-800");
+        submitButton.classList.remove("bg-slate-300", "cursor-not-allowed");
+        submitButton.classList.add("bg-[#0F294A]", "hover:bg-[#173B69]");
       }
 
       const reverseGeocodingUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`;
@@ -672,8 +891,8 @@
         .then((response) => response.json())
         .then((data) => {
           document.getElementById("fullAddress").innerText = data.display_name
-            ? `ที่อยู่ของคุณ: ${data.display_name}`
-            : "ไม่สามารถดึงข้อมูลที่อยู่ได้";
+            ? data.display_name
+            : "ไม่สามารถดึงข้อมูลชื่อสถานที่ได้";
           fullAddressInput.value = data.display_name || "";
         })
         .catch(() => {
@@ -684,16 +903,43 @@
       document.getElementById("mapIframe").src = mapsUrl;
     }
 
+    // อัปเดตสถานะแถบ Step ด้านบน
+    function updateStepIndicator(step) {
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById(`stepIndicator${i}`);
+        const badge = el.querySelector("span");
+        if (i < step) {
+          el.className = "flex items-center space-x-1.5 text-teal-700 font-semibold";
+          badge.className = "w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[11px]";
+          badge.innerHTML = "✓";
+        } else if (i === step) {
+          el.className = "flex items-center space-x-1.5 text-[#0F294A] font-semibold";
+          badge.className = "w-6 h-6 rounded-full bg-[#0F294A] text-white flex items-center justify-center text-[11px]";
+          badge.textContent = i;
+        } else {
+          el.className = "flex items-center space-x-1.5 text-slate-400 font-medium";
+          badge.className = "w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[11px]";
+          badge.textContent = i;
+        }
+      }
+    }
+
     let currentStep = 1;
     function nextStep() {
       if (currentStep === 1 && (!columnBData.value.trim() || !columnCData.value.trim())) {
-        Swal.fire("แจ้งเตือน!", "กรุณากรอกชื่อ-สกุล และรหัสนักศึกษาก่อน", "warning");
+        Swal.fire({
+          title: "ข้อมูลไม่ครบถ้วน",
+          text: "กรุณากรอกชื่อ-นามสกุล และรหัสนักศึกษาก่อนดำเนินการต่อ",
+          icon: "warning",
+          confirmButtonColor: "#0F294A"
+        });
         return;
       }
       if (currentStep < 3) {
         document.getElementById(`step${currentStep}`).style.display = "none";
         currentStep++;
         document.getElementById(`step${currentStep}`).style.display = "block";
+        updateStepIndicator(currentStep);
       }
     }
 
@@ -702,6 +948,7 @@
         document.getElementById(`step${currentStep}`).style.display = "none";
         currentStep--;
         document.getElementById(`step${currentStep}`).style.display = "block";
+        updateStepIndicator(currentStep);
       }
     }
   </script>
