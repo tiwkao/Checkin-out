@@ -9,6 +9,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://static.line-scdn.net/liff/edge/2.1/sdk.js"></script>
+  <!-- Leaflet.js สำหรับวาดแผนที่และขอบเขตเช็คอินแบบ Polygon -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
@@ -246,8 +249,12 @@
       <input type="hidden" id="longitudeInput" name="longitudeInput" />
       <input type="hidden" id="fullAddressInput" name="fullAddressInput" required />
 
-      <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 h-36 mb-4">
-        <iframe id="mapIframe" class="w-full h-full" frameborder="0" style="border: 0" allowfullscreen="" aria-hidden="false" tabindex="0"></iframe>
+      <div class="rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 h-56 mb-2 relative z-0">
+        <div id="mapContainer" class="w-full h-full"></div>
+      </div>
+      <div class="flex items-center justify-center space-x-4 text-[11px] text-slate-600 mb-4 font-heading">
+        <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500/35 border border-teal-600 inline-block"></span><span>เขตเช็คอินได้</span></span>
+        <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span><span>ตำแหน่งของคุณ</span></span>
       </div>
 
       <div class="flex space-x-3 pt-2 border-t border-slate-100">
@@ -275,14 +282,27 @@
     ];
     let isAdminAccount = false;
 
-    const Latitude = 16.8084018069939;
-    const Longitude = 100.264449101713;
-    const Range = 100;
+    // พิกัดขอบเขตพื้นที่เช็คอิน (Polygon)
+    const checkinPolygon = [
+      [16.807982, 100.263258],
+      [16.806928, 100.263301],
+      [16.806918, 100.264025],
+      [16.807514, 100.263956],
+      [16.807540, 100.264369],
+      [16.808290, 100.264412],
+      [16.808424, 100.264127],
+      [16.808850, 100.263843],
+      [16.808886, 100.263221]
+    ];
 
     const PHOTO_EXPIRE_SECONDS = 60;
     let photoDeadline = null;
     let expireInterval = null;
     let isSubmitting = false;
+
+    let mapInstance = null;
+    let userMarker = null;
+    let zonePolygon = null;
 
     const url = `${WEB_APP_URL}`;
     const columnBData = document.querySelector("#columnBData");
@@ -968,16 +988,66 @@
       return `${day}/${month}/${year}`;
     }
 
-    function calculateDistance(lat1, lon1, lat2, lon2) {
-      const R = 6371e3;
-      const φ1 = (lat1 * Math.PI) / 180;
-      const φ2 = (lat2 * Math.PI) / 180;
-      const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-      const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-      const a =
-        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    // ฟังก์ชันเช็คว่าพิกัด [lat, lng] อยู่ในกรอบหลายเหลี่ยม (Polygon) หรือไม่
+    function isPointInPolygon(lat, lng, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i][0], yi = polygon[i][1];
+        const xj = polygon[j][0], yj = polygon[j][1];
+        const intersect =
+          yi > lng !== yj > lng &&
+          lat < ((xj - xi) * (lng - yi)) / (yj - yi) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function renderCheckinPolygonMap(userLat, userLng, isInside) {
+      const container = document.getElementById("mapContainer");
+      if (!container) return;
+
+      if (!mapInstance) {
+        mapInstance = L.map("mapContainer", {
+          zoomControl: true,
+          attributionControl: false,
+        }).setView([16.807982, 100.263258], 17);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 20,
+        }).addTo(mapInstance);
+      }
+
+      // วาดขอบเขตหักมุม (สีเขียว = อยู่ในเขต, สีแดง = นอกเขต)
+      const zoneColor = isInside === null ? "#0D9488" : (isInside ? "#0D9488" : "#E11D48");
+      if (zonePolygon) mapInstance.removeLayer(zonePolygon);
+      zonePolygon = L.polygon(checkinPolygon, {
+        color: zoneColor,
+        weight: 2.5,
+        fillColor: zoneColor,
+        fillOpacity: 0.22,
+      }).addTo(mapInstance);
+
+      // ปักหมุดตำแหน่งปัจจุบันของคุณ (ถ้ามีพิกัด)
+      if (userLat !== null && userLng !== null) {
+        if (userMarker) mapInstance.removeLayer(userMarker);
+        userMarker = L.circleMarker([userLat, userLng], {
+          radius: 8,
+          color: "#FFFFFF",
+          weight: 2,
+          fillColor: "#2563EB",
+          fillOpacity: 1,
+        })
+          .addTo(mapInstance)
+          .bindPopup(isInside ? "<b>อยู่ในพื้นที่เช็คอิน</b>" : "<b>อยู่นอกพื้นที่เช็คอิน</b>")
+          .openPopup();
+
+        const bounds = zonePolygon.getBounds().extend([userLat, userLng]);
+        mapInstance.fitBounds(bounds, { padding: [24, 24] });
+      } else {
+        mapInstance.fitBounds(zonePolygon.getBounds(), { padding: [20, 20] });
+      }
+
+      setTimeout(() => mapInstance.invalidateSize(), 200);
     }
 
     function getLocation() {
@@ -1020,13 +1090,13 @@
       longitudeInput.value = longitude;
 
       const submitButton = document.getElementById("submitButton");
-      const distance = calculateDistance(latitude, longitude, Latitude, Longitude);
+      const isInside = isPointInPolygon(latitude, longitude, checkinPolygon);
 
-      if (distance > Range) {
+      if (!isInside) {
         Swal.fire({
           icon: "error",
           title: "อยู่นอกพื้นที่ปฏิบัติงาน",
-          text: `ระยะห่างจากจุดที่กำหนด ${distance.toFixed(0)} เมตร ไม่สามารถบันทึกเวลาได้`,
+          text: "กรุณาเข้ามาภายในขอบเขตพื้นที่โรงพยาบาลที่กำหนดเพื่อบันทึกเวลา",
           confirmButtonColor: "#0F294A",
           confirmButtonText: "รับทราบ",
         });
@@ -1037,7 +1107,7 @@
         Swal.fire({
           icon: "success",
           title: "ยืนยันพิกัดสำเร็จ",
-          text: `อยู่ในพื้นที่ที่กำหนด (ระยะห่าง ${distance.toFixed(0)} เมตร)`,
+          text: "คุณอยู่ในขอบเขตพื้นที่ปฏิบัติงานที่กำหนด",
           timer: 1800,
           showConfirmButton: false,
         });
@@ -1059,8 +1129,7 @@
           document.getElementById("fullAddress").innerText = `พิกัด: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
         });
 
-      const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}&output=embed`;
-      document.getElementById("mapIframe").src = mapsUrl;
+      renderCheckinPolygonMap(latitude, longitude, isInside);
     }
 
     function updateStepIndicator(step) {
@@ -1099,6 +1168,10 @@
         currentStep++;
         document.getElementById(`step${currentStep}`).style.display = "block";
         updateStepIndicator(currentStep);
+        // แสดงแผนที่และขอบเขต Polygon ทันทีที่เปิดเข้า Step 3
+        if (currentStep === 3) {
+          renderCheckinPolygonMap(null, null, null);
+        }
       }
     }
 
