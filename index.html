@@ -282,13 +282,23 @@
     ];
     let isAdminAccount = false;
 
-    // พิกัดขอบเขตพื้นที่เช็คอิน (Polygon)
-    const checkinPolygon = [
-  [16.807586, 100.264444],
-  [16.807607, 100.263205],
-  [16.809678, 100.263113],
-  [16.809729, 100.264336]
-];
+    // พิกัดขอบเขตพื้นที่เช็คอิน (Multi-Polygon)
+    const checkinZones = [
+      // โซนที่ 1
+      [
+        [16.807562, 100.263843],
+        [16.808430, 100.263843],
+        [16.808430, 100.264468],
+        [16.807562, 100.264468]
+      ],
+      // โซนที่ 2
+      [
+        [16.809313, 100.263910],
+        [16.809469, 100.263910],
+        [16.809469, 100.264342],
+        [16.809313, 100.264342]
+      ]
+    ];
 
     const PHOTO_EXPIRE_SECONDS = 60;
     let photoDeadline = null;
@@ -297,7 +307,7 @@
 
     let mapInstance = null;
     let userMarker = null;
-    let zonePolygon = null;
+    let zoneLayers = [];
 
     const url = `${WEB_APP_URL}`;
     const columnBData = document.querySelector("#columnBData");
@@ -997,6 +1007,11 @@
       return inside;
     }
 
+    // เช็คว่าอยู่ในโซนใดโซนหนึ่งหรือไม่
+    function isInsideAnyZone(lat, lng, zones) {
+      return zones.some(polygon => isPointInPolygon(lat, lng, polygon));
+    }
+
     function renderCheckinPolygonMap(userLat, userLng, isInside) {
       const container = document.getElementById("mapContainer");
       if (!container) return;
@@ -1005,22 +1020,32 @@
         mapInstance = L.map("mapContainer", {
           zoomControl: true,
           attributionControl: false,
-        }).setView([16.807982, 100.263258], 17);
+        }).setView([16.808500, 100.264100], 17);
 
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 20,
         }).addTo(mapInstance);
       }
 
-      // วาดขอบเขตหักมุม (สีเขียว = อยู่ในเขต, สีแดง = นอกเขต)
+      // ลบโซนเก่าทั้งหมดก่อนวาดใหม่
+      zoneLayers.forEach(layer => mapInstance.removeLayer(layer));
+      zoneLayers = [];
+
+      // วาดขอบเขตทุกโซน (สีเขียว = อยู่ในเขต, สีแดง = นอกเขต)
       const zoneColor = isInside === null ? "#0D9488" : (isInside ? "#0D9488" : "#E11D48");
-      if (zonePolygon) mapInstance.removeLayer(zonePolygon);
-      zonePolygon = L.polygon(checkinPolygon, {
-        color: zoneColor,
-        weight: 2.5,
-        fillColor: zoneColor,
-        fillOpacity: 0.22,
-      }).addTo(mapInstance);
+      const group = L.featureGroup();
+
+      checkinZones.forEach((polygon, idx) => {
+        const polyLayer = L.polygon(polygon, {
+          color: zoneColor,
+          weight: 2.5,
+          fillColor: zoneColor,
+          fillOpacity: 0.22,
+        }).bindPopup(`<b>โซนเช็คอินที่ ${idx + 1}</b>`);
+        polyLayer.addTo(mapInstance);
+        zoneLayers.push(polyLayer);
+        group.addLayer(polyLayer);
+      });
 
       // ปักหมุดตำแหน่งปัจจุบันของคุณ (ถ้ามีพิกัด)
       if (userLat !== null && userLng !== null) {
@@ -1036,10 +1061,10 @@
           .bindPopup(isInside ? "<b>อยู่ในพื้นที่เช็คอิน</b>" : "<b>อยู่นอกพื้นที่เช็คอิน</b>")
           .openPopup();
 
-        const bounds = zonePolygon.getBounds().extend([userLat, userLng]);
+        const bounds = group.getBounds().extend([userLat, userLng]);
         mapInstance.fitBounds(bounds, { padding: [24, 24] });
       } else {
-        mapInstance.fitBounds(zonePolygon.getBounds(), { padding: [20, 20] });
+        mapInstance.fitBounds(group.getBounds(), { padding: [20, 20] });
       }
 
       setTimeout(() => mapInstance.invalidateSize(), 200);
@@ -1085,7 +1110,7 @@
       longitudeInput.value = longitude;
 
       const submitButton = document.getElementById("submitButton");
-      const isInside = isPointInPolygon(latitude, longitude, checkinPolygon);
+      const isInside = isInsideAnyZone(latitude, longitude, checkinZones);
 
       if (!isInside) {
         Swal.fire({
@@ -1163,7 +1188,7 @@
         currentStep++;
         document.getElementById(`step${currentStep}`).style.display = "block";
         updateStepIndicator(currentStep);
-        // แสดงแผนที่และขอบเขต Polygon ทันทีที่เปิดเข้า Step 3
+        // แสดงแผนที่และขอบเขต Polygon ทั้ง 2 โซนทันทีที่เปิดเข้า Step 3
         if (currentStep === 3) {
           renderCheckinPolygonMap(null, null, null);
         }
@@ -1182,3 +1207,4 @@
 </body>
 
 </html>
+```[cite: 28]
