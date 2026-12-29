@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sandbox | ทดสอบเกณฑ์เช็คอิน (สำหรับแอดมิน)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #0F172A;
+      color: #F8FAFC;
+    }
+    h1, h2, h3, .font-heading, button, th {
+      font-family: 'Prompt', sans-serif;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen antialiased pb-12 px-4 py-6">
+  <main class="max-w-lg mx-auto space-y-4">
+    <!-- Header -->
+    <header class="glass-card rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/40 mb-1">
+          SANDBOX MODE • ไม่กระทบบัญชีจริง
+        </span>
+        <h1 class="text-base font-bold text-white">หน้าทดสอบเกณฑ์เช็คอิน (Admin)</h1>
+        <p class="text-xs text-slate-400">จำลองวัน–เวลา เพื่อเช็คเงื่อนไขสาย / ตรงเวลา โดยไม่บันทึกลงชีตจริง</p>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 font-bold text-sm shrink-0">
+        TEST
+      </div>
+    </header>
+
+    <!-- ตั้งค่าเกณฑ์เวลา -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <h2 class="text-xs font-semibold text-teal-300 uppercase tracking-wider">1. เกณฑ์เวลาเข้างาน (ปรับทดสอบได้)</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">จันทร์ – ศุกร์ (ไม่เกิน)</label>
+          <input type="time" id="weekdayLimit" value="07:15"
+            class="w-full rounded-xl bg-slate-900/80 border border-slate-600 px-3 py-2 text-white focus:outline-none focus:border-teal-400">
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">เสาร์ – อาทิตย์ (ไม่เกิน)</label>
+          <input type="time" id="weekendLimit" value="08:30"
+            class="w-full rounded-xl bg-slate-900/80 border border-slate-600 px-3 py-2 text-white focus:outline-none focus:border-teal-400">
+        </div>
+      </div>
+    </section>
+
+    <!-- จำลองวัน-เวลาเช็คอิน -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <h2 class="text-xs font-semibold text-amber-300 uppercase tracking-wider">2. จำลองวันและเวลาที่กดเช็คอิน</h2>
+
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">เลือกวันที่จำลอง</label>
+          <input type="date" id="mockDate" value="2027-01-02"
+            class="w-full rounded-xl bg-slate-900/80 border border-slate-600 px-3 py-2 text-white focus:outline-none focus:border-amber-400">
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">เลือกเวลาจำลอง</label>
+          <input type="time" id="mockTime" value="08:25"
+            class="w-full rounded-xl bg-slate-900/80 border border-slate-600 px-3 py-2 text-white focus:outline-none focus:border-amber-400">
+        </div>
+      </div>
+
+      <div class="text-xs">
+        <label class="block text-slate-300 mb-1">หมายเหตุ / วอร์ด (ไม่บังคับ)</label>
+        <input type="text" id="mockNote" placeholder="เช่น ทดสอบวันเสาร์"
+          class="w-full rounded-xl bg-slate-900/80 border border-slate-600 px-3 py-2 text-white focus:outline-none focus:border-teal-400">
+      </div>
+
+      <!-- ปุ่มกดทดสอบด่วน -->
+      <div class="pt-1">
+        <p class="text-[11px] text-slate-400 mb-1.5">กดเติมค่าทดสอบด่วน (คลิกแล้วกดจำลองเช็คอินได้เลย):</p>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <button type="button" onclick="quickFill('2027-01-02', '08:25', 'ส. 08:25 (ก่อนเวลา)')"
+            class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-teal-300 transition">
+            เสาร์ 08:25 น.
+          </button>
+          <button type="button" onclick="quickFill('2027-01-02', '08:30', 'ส. 08:30 (พอดีเวลา)')"
+            class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-teal-300 transition">
+            เสาร์ 08:30 น.
+          </button>
+          <button type="button" onclick="quickFill('2027-01-03', '08:31', 'อา. 08:31 (สาย 1 นาที)')"
+            class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-rose-300 transition">
+            อาทิตย์ 08:31 น.
+          </button>
+          <button type="button" onclick="quickFill('2027-01-04', '07:20', 'จ. 07:20 (สาย 5 นาที)')"
+            class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition">
+            จันทร์ 07:20 น.
+          </button>
+        </div>
+      </div>
+
+      <button type="button" onclick="runCheckinTest()"
+        class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-heading font-semibold text-sm shadow-md transition">
+        จำลองการกดเช็คอิน
+      </button>
+    </section>
+
+    <!-- ผลลัพธ์ล่าสุด -->
+    <section id="resultBox" class="hidden glass-card rounded-2xl p-4 border-l-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-slate-400">ผลการคำนวณล่าสุด</p>
+          <p id="resultStatus" class="text-lg font-heading font-bold mt-0.5">-</p>
+        </div>
+        <div class="text-right">
+          <p id="resultDayType" class="text-xs font-semibold text-amber-300">-</p>
+          <p id="resultLimit" class="text-[11px] text-slate-400">-</p>
+        </div>
+      </div>
+      <p id="resultDetail" class="text-xs text-slate-300 mt-2 pt-2 border-t border-slate-700/80">-</p>
+    </section>
+
+    <!-- สรุปสถิติ & ตารางประวัติการทดสอบ -->
+    <section class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-semibold text-white">3. บันทึกผลการทดสอบ (เก็บเฉพาะหน้านี้)</h2>
+        <button type="button" onclick="clearLogs()"
+          class="text-[11px] text-rose-400 hover:text-rose-300 underline">
+          ล้างผลทดสอบ
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-slate-900/60 border border-slate-700 rounded-xl py-2">
+          <p class="text-[10px] text-slate-400">ทดสอบแล้ว</p>
+          <p id="statTotal" class="text-base font-bold text-white">0</p>
+        </div>
+        <div class="bg-teal-950/50 border border-teal-500/30 rounded-xl py-2">
+          <p class="text-[10px] text-teal-300">ตรงเวลา</p>
+          <p id="statOnTime" class="text-base font-bold text-teal-300">0</p>
+        </div>
+        <div class="bg-rose-950/50 border border-rose-500/30 rounded-xl py-2">
+          <p class="text-[10px] text-rose-300">มาสาย</p>
+          <p id="statLate" class="text-base font-bold text-rose-300">0</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-[11px] border-collapse">
+          <thead>
+            <tr class="bg-slate-900/80 text-slate-300">
+              <th class="py-2 px-2 text-left rounded-tl-lg">วันที่ (ประเภท)</th>
+              <th class="py-2 px-2 text-center">เวลา</th>
+              <th class="py-2 px-2 text-center">ผลลัพธ์</th>
+              <th class="py-2 px-2 text-left rounded-tr-lg">หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="testLogBody" class="divide-y divide-slate-700/60">
+            <tr>
+              <td colspan="4" class="py-5 text-center text-slate-500">ยังไม่มีรายการทดสอบ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    let testLogs = [];
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function quickFill(dateStr, timeStr, noteStr) {
+      document.getElementById('mockDate').value = dateStr;
+      document.getElementById('mockTime').value = timeStr;
+      document.getElementById('mockNote').value = noteStr;
+    }
+
+    function runCheckinTest() {
+      const dateVal = document.getElementById('mockDate').value;
+      const timeVal = document.getElementById('mockTime').value;
+      const noteVal = document.getElementById('mockNote').value.trim() || '-';
+      const weekdayLimit = document.getElementById('weekdayLimit').value || '07:15';
+      const weekendLimit = document.getElementById('weekendLimit').value || '08:30';
+
+      if (!dateVal || !timeVal) return;
+
+      const dateObj = new Date(`${dateVal}T${timeVal}:00`);
+      const dayOfWeek = dateObj.getDay(); // 0 = อาทิตย์, 6 = เสาร์
+      const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+      const dayName = THAI_DAYS[dayOfWeek];
+
+      const activeLimitStr = isWeekend ? weekendLimit : weekdayLimit;
+      const checkinMins = timeToMinutes(timeVal);
+      const limitMins = timeToMinutes(activeLimitStr);
+      const diffMins = checkinMins - limitMins;
+
+      const isLate = diffMins > 0;
+      const statusText = isLate ? `สาย (${diffMins} นาที)` : 'ตรงเวลา';
+
+      // แสดงกล่องผลลัพธ์ล่าสุด
+      const resultBox = document.getElementById('resultBox');
+      resultBox.classList.remove('hidden', 'border-teal-400', 'border-rose-500');
+      resultBox.classList.add(isLate ? 'border-rose-500' : 'border-teal-400');
+
+      const resultStatus = document.getElementById('resultStatus');
+      resultStatus.textContent = statusText;
+      resultStatus.className = `text-lg font-heading font-bold mt-0.5 ${isLate ? 'text-rose-400' : 'text-teal-300'}`;
+
+      document.getElementById('resultDayType').textContent = `วัน${dayName} (${isWeekend ? 'ส.–อา.' : 'จ.–ศ.'})`;
+      document.getElementById('resultLimit').textContent = `เกณฑ์ไม่เกิน ${activeLimitStr} น.`;
+      document.getElementById('resultDetail').textContent =
+        isLate
+          ? `เช็คอินเวลา ${timeVal} น. เกินเกณฑ์ ${activeLimitStr} น. ไป ${diffMins} นาที`
+          : `เช็คอินเวลา ${timeVal} น. ทันตามเกณฑ์ไม่เกิน ${activeLimitStr} น.`;
+
+      // บันทึกเข้า Log จำลอง
+      const [y, m, d] = dateVal.split('-');
+      testLogs.unshift({
+        date: `${d}/${m}/${y}`,
+        dayLabel: isWeekend ? `ส.–อา. (${dayName})` : `จ.–ศ. (${dayName})`,
+        time: `${timeVal} น.`,
+        status: statusText,
+        isLate,
+        note: noteVal
+      });
+
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const tbody = document.getElementById('testLogBody');
+      const total = testLogs.length;
+      const lateCount = testLogs.filter(x => x.isLate).length;
+      const onTimeCount = total - lateCount;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statOnTime').textContent = onTimeCount;
+      document.getElementById('statLate').textContent = lateCount;
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-slate-500">ยังไม่มีรายการทดสอบ</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = testLogs.map(item => `
+        <tr class="hover:bg-slate-800/60">
+          <td class="py-2 px-2">
+            <div class="font-medium text-white">${item.date}</div>
+            <div class="text-[10px] text-slate-400">${item.dayLabel}</div>
+          </td>
+          <td class="py-2 px-2 text-center font-mono text-slate-200 whitespace-nowrap">${item.time}</td>
+          <td class="py-2 px-2 text-center whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+              item.isLate
+                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+            }">
+              ${item.status}
+            </span>
+          </td>
+          <td class="py-2 px-2 text-slate-300">${item.note}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearLogs() {
+      testLogs = [];
+      document.getElementById('resultBox').classList.add('hidden');
+      renderLogs();
+    }
+  </script>
+</body>
+
+</html>
